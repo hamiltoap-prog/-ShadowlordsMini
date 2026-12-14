@@ -2,16 +2,18 @@ import { useState } from 'react'
 import { logNote } from '../lib/actions'
 import { updateTable } from '../lib/store'
 import type { Character, GameTable, NPC } from '../types'
+import { ConditionsBadges } from './ConditionsBadges'
+import { Icon } from './Icon'
 import { Badge, Button, Card, SectionTitle } from './ui'
 
 function entityInfo(id: string, characters: Character[], npcs: NPC[]) {
   const [kind, refId] = id.split(':')
   if (kind === 'char') {
     const c = characters.find((x) => x.id === refId)
-    return c ? { name: c.name, hp: c.hp, defense: c.defense, kind: 'char' as const } : null
+    return c ? { name: c.name, hp: c.hp, defense: c.defense, kind: 'char' as const, conditions: c.conditions ?? [] } : null
   }
   const n = npcs.find((x) => x.id === refId)
-  return n ? { name: n.name, hp: n.hp, defense: n.defense, kind: 'npc' as const } : null
+  return n ? { name: n.name, hp: n.hp, defense: n.defense, kind: 'npc' as const, conditions: [] } : null
 }
 
 /** Embaralhamento Fisher-Yates: cada permutação com a mesma chance. */
@@ -24,7 +26,24 @@ function shuffle<T>(items: T[]): T[] {
   return out
 }
 
-export function CombatTracker({ table, characters, npcs }: { table: GameTable; characters: Character[]; npcs: NPC[] }) {
+export function CombatTracker({
+  table,
+  characters,
+  npcs,
+  bare = false,
+  onOpenSheet,
+  onLocate,
+}: {
+  table: GameTable
+  characters: Character[]
+  npcs: NPC[]
+  /** Sem o cartão em volta — dentro da janela flutuante da tela de jogo. */
+  bare?: boolean
+  /** Abre a ficha de quem está na ordem (`char:<id>` / `npc:<id>`). */
+  onOpenSheet?: (entry: string) => void
+  /** Mostra a peça no mapa. */
+  onLocate?: (entry: string) => void
+}) {
   const order = table.combatOrder
   const [picked, setPicked] = useState<string[]>([])
   const actor = { tableId: table.id, actorName: 'Mestre', actorType: 'gm' as const }
@@ -99,7 +118,7 @@ export function CombatTracker({ table, characters, npcs }: { table: GameTable; c
   }
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Wrapper bare={bare}>
       <div className="flex items-center justify-between">
         <SectionTitle>Rastreador de Combate</SectionTitle>
         {table.combatActive ? (
@@ -121,14 +140,25 @@ export function CombatTracker({ table, characters, npcs }: { table: GameTable; c
                 isTurn ? 'border-purple-500 bg-purple-900/30' : 'border-purple-900/30 bg-black/20'
               }`}
             >
-              <span className="text-purple-100">
+              <span className="min-w-0 text-purple-100" data-combat-row={info.name}>
                 {isTurn && '▶ '}
                 {info.name}{' '}
                 <span className="text-xs text-purple-300/50">
                   ({info.kind === 'char' ? 'PJ' : 'NPC'} · PV {info.hp.current}/{info.hp.max} · Def {info.defense})
                 </span>
+                {bare && info.conditions.length > 0 && <ConditionsBadges conditions={info.conditions} />}
               </span>
-              <span className="flex gap-1">
+              <span className="flex shrink-0 items-center gap-1">
+                {onLocate && (
+                  <button className="text-purple-400 hover:text-purple-200" title="Mostrar no mapa" onClick={() => onLocate(id)}>
+                    <Icon name="crosshair" className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {onOpenSheet && (
+                  <button className="text-purple-400 hover:text-purple-200" title="Abrir a ficha" onClick={() => onOpenSheet(id)}>
+                    <Icon name="sheet" className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button className="text-purple-400 hover:text-purple-200" onClick={() => move(i, -1)}>
                   ↑
                 </button>
@@ -214,6 +244,11 @@ export function CombatTracker({ table, characters, npcs }: { table: GameTable; c
           </>
         )}
       </div>
-    </Card>
+    </Wrapper>
   )
+}
+
+function Wrapper({ bare, children }: { bare: boolean; children: React.ReactNode }) {
+  if (bare) return <div className="flex flex-col gap-3 p-3">{children}</div>
+  return <Card className="flex flex-col gap-3 p-4">{children}</Card>
 }

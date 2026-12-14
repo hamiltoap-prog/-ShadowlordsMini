@@ -7,6 +7,8 @@ import { mergeTokens } from '../lib/hiddenTokens'
 import { StoryOverlay } from '../components/story/StoryOverlay'
 import { ScreenImageControl, ScreenImageOverlay, useScreenImage } from '../components/ScreenImage'
 import { TableChat } from '../components/TableChat'
+import { CombatWindow, FloatingSheet, RequestsPopup } from '../components/sceneWindows'
+import { entryRef } from '../lib/combatEntry'
 import { displayNameInRoom } from '../lib/chat'
 import { getNickname } from '../lib/localMemory'
 import { SceneAudioBar } from '../components/SceneAudioBar'
@@ -170,6 +172,17 @@ export function ScenePage() {
   const [ruler, setRuler] = useState<{ from: Point; to: Point } | null>(null)
   const [pings, setPings] = useState<ScenePing[]>([])
   const [survivalOpen, setSurvivalOpen] = useState(false)
+  /** Janela de combate: o Mestre abre e fecha; para o jogador ela aparece
+   *  sozinha quando o combate começa (e ele pode fechar até o próximo). */
+  const [combatOpen, setCombatOpen] = useState(false)
+  const [combatDismissed, setCombatDismissed] = useState(false)
+  /** Ficha aberta por cima do mapa (`char:<id>` / `npc:<id>`). */
+  const [sheetEntry, setSheetEntry] = useState<string | null>(null)
+  /** Peça piscando depois de "mostrar no mapa". */
+  const [flashId, setFlashId] = useState<string | null>(null)
+  const locateRef = useRef<(entry: string) => void>(() => {})
+  const lastTurnRef = useRef<string | undefined>(undefined)
+  const lastTokenTap = useRef<{ id: string; at: number } | null>(null)
   const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([])
   /** O navegador só toca som depois de um gesto — daí o botão de liberar. */
   const [audioEnabled, setAudioEnabled] = useState(false)
@@ -231,6 +244,25 @@ export function ScenePage() {
       ? table.combatOrder[table.combatTurnIndex % table.combatOrder.length]
       : undefined
   const myCharacter = characters.find((c) => c.ownerUid === uid)
+
+  // Ao passar a vez, a lupa de cada um vai até a peça de quem age.
+  useEffect(() => {
+    if (activeCombatant === lastTurnRef.current) return
+    lastTurnRef.current = activeCombatant
+    if (activeCombatant) locateRef.current(activeCombatant)
+  }, [activeCombatant])
+
+  // Combate novo: a janela volta a aparecer para quem a fechou.
+  const combatActive = Boolean(table?.combatActive)
+  useEffect(() => {
+    if (combatActive) setCombatDismissed(false)
+  }, [combatActive])
+
+  useEffect(() => {
+    if (!flashId) return
+    const id = setTimeout(() => setFlashId(null), 1800)
+    return () => clearTimeout(id)
+  }, [flashId])
   const screenImage = useScreenImage(tableId, Boolean(firebaseConfigured && uid))
   /**
    * A névoa como aparece agora: a malha guardada levada do enquadramento em que
@@ -867,6 +899,30 @@ export function ScenePage() {
 
   // O Mestre vê também as peças da bandeja, esmaecidas, como sempre viu.
   const visibleTokens = isGM ? scene.tokens : boardTokens.filter((t) => !hiddenInTheDark(t))
+
+  /**
+   * "Mostrar no mapa": pisca a peça e, com a lupa aproximada, centraliza nela.
+   * A lupa é de cada um (zoom/pan locais), então isso não mexe na tela dos outros.
+   */
+  function locateToken(t: SceneToken) {
+    setFlashId(t.id)
+    if (zoom > 1 && stage.width > 0) {
+      setPan({ x: -zoom * (t.x - 0.5) * stage.width, y: -zoom * (t.y - 0.5) * stage.height })
+    }
+  }
+  function locateEntry(entry: string) {
+    const { refType, refId } = entryRef(entry)
+    const t = visibleTokens.find((x) => x.refType === refType && x.refId === refId && x.onBoard !== false)
+    if (t) locateToken(t)
+  }
+  const flashToken = flashId ? visibleTokens.find((t) => t.id === flashId) : undefined
+  const showCombat = isGM ? combatOpen : table.combatActive && !combatDismissed
+  /** Duplo clique na peça abre a ficha: o Mestre, de qualquer um; o jogador, a sua. */
+  function openSheetFor(t: SceneToken) {
+    if (!t.refType || !t.refId) return
+    if (!isGM && !isMine(t)) return
+    setSheetEntry(`${t.refType === 'character' ? 'char' : 'npc'}:${t.refId}`)
+  }
   // A escuridão deixa o mapa sombrio, mas nunca cega: ainda dá para enxergar o
   // cenário e as peças fora do alcance da luz — só com bem menos nitidez.
   // As camadas ficam sempre montadas e só mudam de opacidade, para a escuridão
@@ -916,6 +972,31 @@ export function ScenePage() {
           biblioteca, que só o Mestre lê. */}
       <StoryOverlay tableId={tableId} isGM={isGM} library={library} enabled={Boolean(firebaseConfigured && uid)} />
       <ScreenImageOverlay image={screenImage} tableId={tableId} isGM={isGM} />
+      <LocateSync locate={locateEntry} onSync={(fn) => (locateRef.current = fn)} />
+      {showCombat && (
+        <CombatWindow
+          table={table}
+          isGM={isGM}
+          characters={characters}
+          npcs={npcs}
+          visibleTokens={visibleTokens}
+          onClose={() => (isGM ? setCombatOpen(false) : setCombatDismissed(true))}
+          onOpenSheet={isGM ? setSheetEntry : undefined}
+          onLocate={locateEntry}
+        />
+      )}
+      {isGM && <RequestsPopup table={table} characters={characters} />}
+      {sheetEntry && uid && (
+        <FloatingSheet
+          table={table}
+          entry={sheetEntry}
+          isGM={isGM}
+          uid={uid}
+          characters={characters}
+          npcs={npcs}
+          onClose={() => setSheetEntry(null)}
+        />
+      )}
       <TableChat
         tableId={tableId}
         uid={uid}
@@ -1012,6 +1093,15 @@ export function ScenePage() {
               onClick={() => persist({ ...sceneRef.current, revealed: !scene.revealed })}
             >
               {scene.revealed ? '🙈 Ocultar (tela de espera)' : '👁 Revelar aos jogadores'}
+            </Button>
+            <Button
+              className="px-2.5 py-1 text-xs"
+              data-open-combat=""
+              variant={combatOpen ? 'primary' : table.combatActive ? 'danger' : 'secondary'}
+              onClick={() => setCombatOpen((v) => !v)}
+              title="Abre o rastreador de combate numa janela sobre o mapa"
+            >
+              ⚔️ Combate{table.combatActive ? ' (em andamento)' : ''}
             </Button>
             <Button className="px-2.5 py-1 text-xs" onClick={toggleTimeOfDay}>
               {timeOfDay === 'day' ? '🌙 Anoitecer' : '🌇 Amanhecer'}
@@ -1282,6 +1372,17 @@ export function ScenePage() {
                     npcs={npcs}
                     draggable={canDrag(t)}
                     onPointerDown={(e) => {
+                      // Toque duplo (ou duplo clique) abre a ficha. Contado
+                      // aqui porque o arraste segura o ponteiro e o navegador
+                      // não chega a disparar o "dblclick" — e no celular ele
+                      // nem existe.
+                      const last = lastTokenTap.current
+                      const nowMs = performance.now()
+                      lastTokenTap.current = { id: t.id, at: nowMs }
+                      if (last && last.id === t.id && nowMs - last.at < 400) {
+                        lastTokenTap.current = null
+                        openSheetFor(t)
+                      }
                       if (e.altKey || !canDrag(t)) return
                       e.preventDefault()
                       e.stopPropagation()
@@ -1289,6 +1390,19 @@ export function ScenePage() {
                     }}
                   />
                 ))}
+
+                {flashToken && (
+                  <span
+                    data-flash={flashToken.label}
+                    className="pointer-events-none absolute z-[9] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-4 border-[color:var(--gold-bright)]"
+                    style={{
+                      left: `${flashToken.x * 100}%`,
+                      top: `${flashToken.y * 100}%`,
+                      width: `${tokenWidth(flashToken, columns) * 140}%`,
+                      aspectRatio: '1 / 1',
+                    }}
+                  />
+                )}
 
                 <div
                   className="pointer-events-none absolute inset-0 z-[3] transition-opacity duration-[2000ms] ease-in-out"
@@ -1522,4 +1636,13 @@ function SceneTokenView({
       </span>
     </div>
   )
+}
+
+/** Deixa a versão atual de "mostrar no mapa" ao alcance do efeito de troca de
+ *  vez, que roda antes da tela terminar de carregar. */
+function LocateSync({ locate, onSync }: { locate: (entry: string) => void; onSync: (fn: (entry: string) => void) => void }) {
+  useEffect(() => {
+    onSync(locate)
+  })
+  return null
 }

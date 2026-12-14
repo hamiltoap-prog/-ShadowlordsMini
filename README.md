@@ -86,6 +86,12 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   e ela abre em tela cheia para todos, com legenda. A imagem é reduzida no navegador até caber
   no banco (sem Firebase Storage). Cada um fecha na própria tela; "Fechar para todos" tira do ar.
 - 📱 **Ficha no celular em abas** (Ficha, Ações, Itens, Diário, Registro) numa barra fixa embaixo.
+- 🪟 **Janelas flutuantes na tela de jogo**: o **combate** (arrasta, minimiza em pílula, lembra
+  a posição; o jogador vê a ordem sozinho quando o combate começa, sem as criaturas que ele não
+  enxerga), os **pedidos de rolagem** do Mestre (o pop-up reabre sozinho a cada pedido novo, com
+  Aceitar e Negar com motivo) e a **ficha flutuante** — toque duplo na peça abre a ficha
+  completa por cima do mapa (o Mestre, de qualquer um; o jogador, a sua). "Mostrar no mapa"
+  pisca a peça, e ao passar a vez a lupa de cada um vai até quem age.
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha
 - 🖼️ **Arte oficial das criaturas**: as 42 ilustrações do Bestiário vêm junto. Adicionou do
   Bestiário, a criatura já chega com a sua — na ficha, na peça do mapa e na lista de referência,

@@ -45,11 +45,15 @@ export function PlayerView({
   characterId,
   uid,
   asGM = false,
+  compact = false,
 }: {
   table: GameTable
   characterId: string
   uid: string
   asGM?: boolean
+  /** Dentro de uma janela (ficha flutuante): uma coluna só, sem o registro,
+   *  sem chat, sem abas e sem a animação de dados (a tela já tem a dela). */
+  compact?: boolean
 }) {
   const [character, setCharacter] = useState<Character | null | undefined>(undefined)
   const [hpDelta, setHpDelta] = useState(1)
@@ -78,7 +82,7 @@ export function PlayerView({
   const shopAvailable = table.shopOpen || asGM
   /** No celular a ficha vira abas, com a barra fixa embaixo. O Mestre abre a
    *  ficha dentro do painel dele, que já tem a própria navegação. */
-  const tabbed = !asGM
+  const tabbed = !asGM && !compact
   const showOn = (t: SheetTab) => (tabbed && tab !== t ? 'max-sm:hidden' : '')
 
   async function applyHp(delta: number) {
@@ -155,12 +159,12 @@ export function PlayerView({
     // conteúdo mais largo dela, e um texto numa linha só (a descrição de um item
     // da loja, por exemplo) empurrava a coluna da direita para fora da tela.
     <div
-      className={`mx-auto flex max-w-5xl flex-col gap-4 p-4 pb-16 lg:grid ${
+      className={`mx-auto flex max-w-5xl flex-col gap-4 ${compact ? 'p-2' : 'p-4 pb-16 lg:grid'} ${
         tabbed ? 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]' : ''
       } lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start`}
     >
-      {!asGM && <DiceOverlay tableId={table.id} isGM={false} />}
-      {!asGM && (
+      {!asGM && !compact && <DiceOverlay tableId={table.id} isGM={false} />}
+      {!asGM && !compact && (
         <TableChat
           tableId={table.id}
           uid={uid}
@@ -197,13 +201,13 @@ export function PlayerView({
             </div>
             <div className="flex items-center gap-2">
               {!character.isAlive && <Badge tone="bad">Morto</Badge>}
-              <Link
+              {!compact && <Link
                 to={`/t/${table.id}/tela`}
                 target="_blank"
                 className="rounded-lg border border-purple-800/50 px-3 py-1.5 text-sm text-purple-200 hover:border-purple-500"
               >
                 🗺️ Abrir tela de jogo
-              </Link>
+              </Link>}
             </div>
           </div>
 
@@ -504,9 +508,11 @@ export function PlayerView({
         </Card>
       </div>
 
-      <div className={`lg:sticky lg:top-4 ${showOn('registro')}`}>
-        <LogFeed tableId={table.id} />
-      </div>
+      {!compact && (
+        <div className={`lg:sticky lg:top-4 ${showOn('registro')}`}>
+          <LogFeed tableId={table.id} />
+        </div>
+      )}
 
       {tabbed && (
         <nav

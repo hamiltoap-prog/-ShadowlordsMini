@@ -342,7 +342,7 @@ function CreatureStats({ table, npc, onClose }: { table: GameTable; npc: NPC; on
   )
 }
 
-function NpcCard({ table, npc, characters, folders }: { table: GameTable; npc: NPC; characters: Character[]; folders: readonly string[] }) {
+export function NpcCard({ table, npc, characters, folders }: { table: GameTable; npc: NPC; characters: Character[]; folders: readonly string[] }) {
   const [hpDelta, setHpDelta] = useState(1)
   const [targetId, setTargetId] = useState(characters[0]?.id ?? '')
   const [attackIdx, setAttackIdx] = useState(0)
