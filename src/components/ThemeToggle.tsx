@@ -24,6 +24,7 @@ export function ThemeToggle() {
     <button
       onClick={toggle}
       title={theme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+      data-theme-toggle=""
       className="fixed bottom-4 left-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-purple-700/50 bg-[var(--surface-card)] text-purple-200 shadow-lg transition hover:border-purple-500 hover:text-purple-50"
     >
       {theme === 'dark' ? <SunIcon /> : <MoonIcon />}

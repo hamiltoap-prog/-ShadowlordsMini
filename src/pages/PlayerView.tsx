@@ -10,6 +10,8 @@ import { LogFeed } from '../components/LogFeed'
 import { PortraitEditor } from '../components/PortraitEditor'
 import { ShopPanel } from '../components/ShopPanel'
 import { CharacterNotes } from '../components/CharacterNotes'
+import { Icon } from '../components/Icon'
+import type { IconName } from '../components/Icon'
 import { GmXpControls } from '../components/GmXp'
 import { XpPanel } from '../components/XpPanel'
 import { Badge, Button, Card, Input, SectionTitle, NumberInput } from '../components/ui'
@@ -21,6 +23,16 @@ import type { ShopEntry } from '../lib/items'
 import { listenCharacter, listenCharacters, listenCustomItems, updateCharacter } from '../lib/store'
 import { ANCESTRY_LABELS, ATTRIBUTE_KEYS, ATTRIBUTE_LABELS } from '../types'
 import type { CarriedItemFlavor, Character, CustomItem, GameTable } from '../types'
+
+/** Abas da ficha no celular — no computador a ficha inteira aparece de uma vez. */
+type SheetTab = 'ficha' | 'acoes' | 'itens' | 'diario' | 'registro'
+const SHEET_TABS: { key: SheetTab; label: string; icon: IconName }[] = [
+  { key: 'ficha', label: 'Ficha', icon: 'sheet' },
+  { key: 'acoes', label: 'Ações', icon: 'bolt' },
+  { key: 'itens', label: 'Itens', icon: 'bag' },
+  { key: 'diario', label: 'Diário', icon: 'book' },
+  { key: 'registro', label: 'Registro', icon: 'scroll' },
+]
 
 /**
  * Ficha do jogador. Quando `asGM` é verdadeiro, o Mestre está controlando a
@@ -41,6 +53,7 @@ export function PlayerView({
   const [hpDelta, setHpDelta] = useState(1)
   const [customItems, setCustomItems] = useState<CustomItem[]>([])
   const [tableChars, setTableChars] = useState<Character[]>([])
+  const [tab, setTab] = useState<SheetTab>('ficha')
 
   useEffect(() => listenCustomItems(table.id, setCustomItems), [table.id])
   useEffect(() => listenCharacters(table.id, setTableChars), [table.id])
@@ -61,6 +74,10 @@ export function PlayerView({
 
   const actor = { tableId: table.id, actorName: character.name, actorType: 'player' as const, characterId: character.id }
   const shopAvailable = table.shopOpen || asGM
+  /** No celular a ficha vira abas, com a barra fixa embaixo. O Mestre abre a
+   *  ficha dentro do painel dele, que já tem a própria navegação. */
+  const tabbed = !asGM
+  const showOn = (t: SheetTab) => (tabbed && tab !== t ? 'max-sm:hidden' : '')
 
   async function applyHp(delta: number) {
     if (!character) return
@@ -135,12 +152,16 @@ export function PlayerView({
     // `minmax(0, 1fr)`, e não `1fr`: uma coluna `1fr` não encolhe abaixo do
     // conteúdo mais largo dela, e um texto numa linha só (a descrição de um item
     // da loja, por exemplo) empurrava a coluna da direita para fora da tela.
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 pb-16 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+    <div
+      className={`mx-auto flex max-w-5xl flex-col gap-4 p-4 pb-16 lg:grid ${
+        tabbed ? 'max-sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))]' : ''
+      } lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start`}
+    >
       {!asGM && <DiceOverlay tableId={table.id} isGM={false} />}
 
       <div className="flex flex-col gap-4">
         {/* Cabeçalho */}
-        <Card className="p-4">
+        <Card className={`p-4 ${showOn('ficha')}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <PortraitEditor
@@ -255,7 +276,7 @@ export function PlayerView({
         </Card>
 
         {/* Atributos */}
-        <Card className="p-4">
+        <Card className={`p-4 ${showOn('ficha')}`}>
           <div className="mb-2 flex items-center justify-between">
             <SectionTitle>Atributos</SectionTitle>
             {!asGM && <span className="text-xs text-purple-400/50">só o Mestre pode alterar</span>}
@@ -316,7 +337,7 @@ export function PlayerView({
         </Card>
 
         {/* Ações */}
-        <Card className="flex flex-col gap-3 p-4">
+        <Card className={`flex flex-col gap-3 p-4 ${showOn('acoes')}`}>
           <div className="flex items-center justify-between">
             <SectionTitle>Ações</SectionTitle>
             {table.requireApproval && !asGM && (
@@ -327,7 +348,7 @@ export function PlayerView({
         </Card>
 
         {/* Rolagem livre — para o que não passa por uma ação da ficha */}
-        <Card className="p-4">
+        <Card className={`p-4 ${showOn('acoes')}`}>
           <FreeDiceRoller
             table={table}
             actorName={character.name}
@@ -341,13 +362,15 @@ export function PlayerView({
         </Card>
 
         {/* Loja — aparece com destaque assim que o Mestre libera */}
-        <ShopPanel open={shopAvailable} gold={character.gold} customItems={customItems} onBuy={buy} />
+        <div className={`contents ${showOn('itens')}`}>
+          <ShopPanel open={shopAvailable} gold={character.gold} customItems={customItems} onBuy={buy} />
 
-        {/* Iluminação */}
-        <LightSourceCard table={table} character={character} />
+          {/* Iluminação */}
+          <LightSourceCard table={table} character={character} />
+        </div>
 
         {/* Inventário */}
-        <Card className="p-4">
+        <Card className={`p-4 ${showOn('itens')}`}>
           <div className="mb-2 flex items-center justify-between">
             <SectionTitle>Inventário</SectionTitle>
             <span className="text-sm text-[color:var(--gold)]">💰 {character.gold}</span>
@@ -451,7 +474,7 @@ export function PlayerView({
         </Card>
 
         {/* XP */}
-        <Card className="p-4">
+        <Card className={`p-4 ${showOn('diario')}`}>
           <SectionTitle className="mb-2">Experiência</SectionTitle>
           {asGM && <GmXpControls tableId={table.id} character={character} />}
           <XpPanel
@@ -464,15 +487,43 @@ export function PlayerView({
         </Card>
 
         {/* Anotações */}
-        <Card className="flex flex-col gap-3 p-4">
+        <Card className={`flex flex-col gap-3 p-4 ${showOn('diario')}`}>
           <SectionTitle>Anotações</SectionTitle>
           <CharacterNotes tableId={table.id} character={character} />
         </Card>
       </div>
 
-      <div className="lg:sticky lg:top-4">
+      <div className={`lg:sticky lg:top-4 ${showOn('registro')}`}>
         <LogFeed tableId={table.id} />
       </div>
+
+      {tabbed && (
+        <nav
+          data-sheet-tabs=""
+          className="fixed inset-x-0 bottom-0 z-40 flex border-t border-purple-900/50 bg-[var(--surface-card)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+        >
+          {SHEET_TABS.map((t) => (
+            <button
+              key={t.key}
+              data-sheet-tab={t.key}
+              aria-current={tab === t.key ? 'page' : undefined}
+              onClick={() => {
+                setTab(t.key)
+                window.scrollTo({ top: 0 })
+              }}
+              className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
+                tab === t.key ? 'text-[color:var(--gold-bright)]' : 'text-purple-300/70'
+              }`}
+            >
+              <Icon name={t.icon} className="h-5 w-5" />
+              {t.label}
+              {t.key === 'itens' && table.shopOpen && tab !== 'itens' && (
+                <span className="absolute right-[28%] top-2 h-2 w-2 rounded-full bg-[color:var(--gold-bright)]" title="A loja está aberta" />
+              )}
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   )
 }

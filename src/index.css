@@ -467,3 +467,10 @@ input[type='range'] {
   pointer-events: none;
   color: rgb(167 139 250 / 0.45);
 }
+
+/* Ficha no celular: a barra de abas fica embaixo, então o botão de tema sobe. */
+@media (max-width: 639px) {
+  body:has([data-sheet-tabs]) [data-theme-toggle] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
