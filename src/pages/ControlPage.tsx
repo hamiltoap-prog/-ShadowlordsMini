@@ -30,6 +30,7 @@ import {
 import { resolveAudioPlan, resolveVolumes } from '../lib/tableAudio'
 import type { AudioTrack, Character, GameTable, NPC, Scene, SceneAudio, SceneLibraryItem, SceneToken, TimeOfDay } from '../types'
 import { ComIcone, Icone } from '../components/Icone'
+import { combatEntriesInScene } from '../lib/combatScene'
 
 type ControlTab = 'cena' | 'combate' | 'som' | 'testes' | 'dados' | 'cenas' | 'imagem'
 const TABS: [ControlTab, string][] = [
@@ -139,7 +140,15 @@ function GmControl({ table, uid }: { table: GameTable; uid: string }) {
               onOpenSheet={setSheet}
             />
           )}
-          {tab === 'combate' && <CombatTracker table={table} characters={characters} npcs={npcs} onOpenSheet={setSheet} />}
+          {tab === 'combate' && (
+            <CombatTracker
+              table={table}
+              characters={characters}
+              npcs={npcs}
+              inScene={combatEntriesInScene((scene ?? sceneRef.current).tokens)}
+              onOpenSheet={setSheet}
+            />
+          )}
           {tab === 'som' && (
             <Card className="p-3">
               <SceneAudioBar

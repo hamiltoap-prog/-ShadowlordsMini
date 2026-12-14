@@ -3,6 +3,8 @@ import { TableChat } from '../components/TableChat'
 import { Link } from 'react-router-dom'
 import { ApprovalPanel } from '../components/ApprovalPanel'
 import { CombatTracker } from '../components/CombatTracker'
+import { combatEntriesInScene } from '../lib/combatScene'
+import { useGmScene } from '../hooks/useGmScene'
 import { DiceOverlay } from '../components/DiceOverlay'
 import { GroupXpAward } from '../components/GmXp'
 import { GMDiceRoller } from '../components/GMDiceRoller'
@@ -366,7 +368,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
           </div>
         </div>
       )}
-      {tab === 'combate' && <CombatTracker table={table} characters={characters} npcs={npcs} />}
+      {tab === 'combate' && <CombatTab table={table} characters={characters} npcs={npcs} />}
       {tab === 'itens' && (
         <div className="flex flex-col gap-4">
           <ItemForge table={table} characters={characters} />
@@ -439,4 +441,14 @@ function TableSettings({ table }: { table: GameTable }) {
       </div>
     </Card>
   )
+}
+
+/**
+ * Aba de combate do painel: escuta a cena aberta (com as peças ocultas, que
+ * só o Mestre lê) para saber quem pode entrar na luta.
+ */
+function CombatTab({ table, characters, npcs }: { table: GameTable; characters: Character[]; npcs: NPC[] }) {
+  const { scene } = useGmScene(table.id, true)
+  const inScene = scene === undefined ? undefined : combatEntriesInScene(scene?.tokens ?? [])
+  return <CombatTracker table={table} characters={characters} npcs={npcs} inScene={inScene} />
 }

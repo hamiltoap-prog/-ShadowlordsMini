@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { logNote } from '../lib/actions'
+import { dropOutOfScene } from '../lib/combatScene'
 import { updateTable } from '../lib/store'
 import type { Character, GameTable, NPC } from '../types'
 import { ConditionsBadges } from './ConditionsBadges'
@@ -31,6 +32,7 @@ export function CombatTracker({
   table,
   characters,
   npcs,
+  inScene,
   bare = false,
   onOpenSheet,
   onLocate,
@@ -38,6 +40,12 @@ export function CombatTracker({
   table: GameTable
   characters: Character[]
   npcs: NPC[]
+  /**
+   * Quem tem peça no mapa da cena aberta (visível ou oculta), como
+   * `char:<id>` / `npc:<id>` — ver lib/combatScene. Só esses podem entrar no
+   * combate. `undefined` enquanto a cena carrega.
+   */
+  inScene: ReadonlySet<string> | undefined
   /** Sem o cartão em volta — dentro da janela flutuante da tela de jogo. */
   bare?: boolean
   /** Abre a ficha de quem está na ordem (`char:<id>` / `npc:<id>`). */
@@ -49,10 +57,14 @@ export function CombatTracker({
   const [picked, setPicked] = useState<string[]>([])
   const actor = { tableId: table.id, actorName: 'Mestre', actorType: 'gm' as const }
 
+  // Só quem está na cena aberta agora pode ser chamado para a luta.
   const available = [
     ...characters.map((c) => ({ id: `char:${c.id}`, name: c.name })),
     ...npcs.map((n) => ({ id: `npc:${n.id}`, name: n.name })),
-  ].filter((e) => !order.includes(e.id))
+  ].filter((e) => !order.includes(e.id) && Boolean(inScene?.has(e.id)))
+  // Quem ficou na ordem mas não tem mais peça nesta cena (trocou de cena,
+  // saiu do mapa ou voltou para a bandeja).
+  const outOfScene = inScene ? order.filter((id) => !inScene.has(id)) : []
 
   // A marcação é só do navegador do Mestre; quem entra na ordem sai dela.
   const selected = picked.filter((id) => available.some((e) => e.id === id))
@@ -84,6 +96,12 @@ export function CombatTracker({
   async function removeFromCombat(id: string) {
     const newOrder = order.filter((x) => x !== id)
     await updateTable(table.id, { combatOrder: newOrder, combatTurnIndex: 0 })
+  }
+
+  async function dropMissing() {
+    if (!inScene || outOfScene.length === 0) return
+    const next = dropOutOfScene(order, table.combatTurnIndex, inScene)
+    await updateTable(table.id, { combatOrder: next.order, combatTurnIndex: next.turnIndex })
   }
 
   async function move(index: number, dir: -1 | 1) {
@@ -134,6 +152,7 @@ export function CombatTracker({
           const info = entityInfo(id, characters, npcs)
           if (!info) return null
           const isTurn = table.combatActive && i === table.combatTurnIndex
+          const away = outOfScene.includes(id)
           return (
             <div
               key={id}
@@ -141,9 +160,14 @@ export function CombatTracker({
                 isTurn ? 'border-purple-500 bg-purple-900/30' : 'border-purple-900/30 bg-black/20'
               }`}
             >
-              <span className="min-w-0 text-purple-100" data-combat-row={info.name}>
+              <span className="min-w-0 text-purple-100" data-combat-row={info.name} data-out-of-scene={away || undefined}>
                 {isTurn && '▶ '}
                 {info.name}{' '}
+                {away && (
+                  <span className="mr-1 inline-block whitespace-nowrap rounded border border-amber-700/60 px-1 text-[10px] uppercase tracking-wide text-amber-300" title="Não tem peça no mapa da cena aberta">
+                    fora da cena
+                  </span>
+                )}
                 <span className="text-xs text-purple-300/50">
                   ({info.kind === 'char' ? 'PJ' : 'NPC'} · PV {info.hp.current}/{info.hp.max} · Def {info.defense})
                 </span>
@@ -174,12 +198,28 @@ export function CombatTracker({
           )
         })}
         {order.length === 0 && <p className="text-sm text-purple-300/50">Adicione participantes ao combate.</p>}
+        {outOfScene.length > 0 && (
+          <Button variant="ghost" className="self-start text-xs" onClick={dropMissing} data-drop-out-of-scene="">
+            Tirar quem não está na cena ({outOfScene.length})
+          </Button>
+        )}
       </div>
+
+      {inScene === undefined ? (
+        <p className="text-xs text-purple-300/50">Carregando a cena…</p>
+      ) : (
+        available.length === 0 &&
+        inScene.size === 0 && (
+          <p className="text-xs text-purple-300/50" data-combat-empty-scene="">
+            Ninguém tem peça no mapa desta cena. Ponha as peças no mapa (podem estar ocultas) para chamar para o combate.
+          </p>
+        )
+      )}
 
       {available.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-purple-900/30 pt-2">
           <p className="text-[11px] uppercase tracking-[0.14em] text-purple-400/60">
-            Fora do combate — marque para sortear a ordem, ou use ＋ para pôr direto no fim
+            Na cena, fora do combate — marque para sortear a ordem, ou use ＋ para pôr direto no fim
           </p>
           <div className="flex flex-wrap gap-1.5">
             {available.map((e) => {
@@ -187,6 +227,7 @@ export function CombatTracker({
               return (
                 <span
                   key={e.id}
+                  data-combat-available={e.name}
                   className={`flex items-center gap-1 rounded-full border py-1 pl-2 pr-1 text-xs transition ${
                     on
                       ? 'border-[color:var(--gold)] bg-[color:var(--gold)]/10 text-[color:var(--gold-bright)]'
@@ -213,7 +254,7 @@ export function CombatTracker({
               Sortear selecionados ({selected.length})
             </Button>
             <Button variant="ghost" onClick={() => drawOrder(available.map((e) => e.id))}>
-              Sortear todos os restantes
+              Sortear todos da cena
             </Button>
           </div>
         </div>

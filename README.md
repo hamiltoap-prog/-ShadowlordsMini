@@ -197,6 +197,11 @@ grupo — tudo num lugar só: fichas, dados, combate, mapa, chat e **call de voz
   Criaturas Personalizadas** (fichas resumidas do Bestiário ou criadas na hora), rastreador de
   combate, tabelas aleatórias, referência completa das regras, e edição de atributos, PV,
   defesa e moedas de qualquer ficha
+- ⚔️ **Combate pela cena**: só entra na luta quem tem peça no mapa da cena aberta — visível ou
+  oculta (a bandeja não conta). Trocou de cena, a lista troca junto: os novos podem entrar e
+  quem ficou para trás aparece como "fora da cena", com um botão para tirar todos de uma vez
+  (a vez continua com quem estava jogando). Vale na janela de combate da tela de jogo, na aba
+  Combate do painel e no controle do Mestre
 - ✦ **Criatura Especial (ficha livre)**: para o que foge das regras — dragões, entidades,
   titãs. Título, descrição, ataques com efeito, características próprias, campos inventados na
   hora ("Envergadura: 40 metros") e tamanho no mapa até colossal. Editável a qualquer momento

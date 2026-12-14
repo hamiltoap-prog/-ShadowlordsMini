@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { entryRef } from '../lib/combatEntry'
+import { combatEntriesInScene } from '../lib/combatScene'
 import { approveRollRequest, denyRollRequest } from '../lib/rollFlow'
 import { listenRollRequests } from '../lib/store'
 import { resolveTokenStatus } from '../lib/tokenStatus'
@@ -32,7 +33,7 @@ export function CombatWindow({
   isGM: boolean
   characters: Character[]
   npcs: NPC[]
-  /** As peças que quem está olhando enxerga. */
+  /** As peças que quem está olhando enxerga (para o Mestre, todas, ocultas inclusive). */
   visibleTokens: readonly SceneToken[]
   onClose?: () => void
   onOpenSheet?: (entry: string) => void
@@ -42,7 +43,15 @@ export function CombatWindow({
   return (
     <FloatingWindow id={isGM ? 'combate-mestre' : 'combate'} title={title} defaultPos={{ x: 12, y: 150 }} width={360} onClose={onClose}>
       {isGM ? (
-        <CombatTracker table={table} characters={characters} npcs={npcs} bare onOpenSheet={onOpenSheet} onLocate={onLocate} />
+        <CombatTracker
+          table={table}
+          characters={characters}
+          npcs={npcs}
+          inScene={combatEntriesInScene(visibleTokens)}
+          bare
+          onOpenSheet={onOpenSheet}
+          onLocate={onLocate}
+        />
       ) : (
         <PlayerCombatOrder table={table} characters={characters} npcs={npcs} visibleTokens={visibleTokens} onLocate={onLocate} />
       )}
