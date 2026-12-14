@@ -1,8 +1,7 @@
 # Shadowlords Mesa
 
 Companheiro digital para jogar **Shadowlords™ Mini System™ (3ª Edição)** ao vivo com seu
-grupo. Feito para jogar com amigos por chamada de voz (Discord, etc.) — este sistema cuida
-apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Discord.
+grupo — tudo num lugar só: fichas, dados, combate, mapa, chat e **call de voz** da mesa.
 
 - 🎲 Fichas de personagem completas e ao vivo (todos veem PV, dados e resultados em tempo real)
 - 🌗 Modo claro/escuro, alternável a qualquer momento (botão flutuante), lembrado por navegador
@@ -121,6 +120,18 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   direto para a bolsa); o jogador escolhe com quem fica cada item entre os personagens à vista
   no mapa. O "sabe ou não sabe" vai na sorte (oráculo: 1-3 em 1d6) ou por teste com habilidades
   (tem todas +2, parte +1, nenhuma −2). Os números ficam em `src/lib/gmCalls.ts`.
+- 🎙️ **Call de voz da mesa** (sem Discord): voz direta entre os navegadores (WebRTC em malha,
+  até 8 pessoas; o Firestore só guarda presença e os sinais de conexão). Entra de qualquer tela
+  da mesa — ficha, painel do Mestre, tela de jogo, controle — e a call não cai ao trocar de
+  tela. Quem fala acende na lista e a **peça dele pulsa no mapa**. Supressão de ruído, eco e
+  ganho automático (dá para desligar), escolha de microfone e volume de cada um.
+  O **Mestre** silencia qualquer um (sair e entrar não escapa), abre **conversa a sós**
+  secreta (só os dois se ouvem; os outros nem sabem), atende pedidos de conversa, tem
+  **efeitos de voz** para dar voz aos monstros (Caverna, Templo, Eco distante, Voz sombria,
+  Demônio, Criatura pequena, Morto-vivo) e escolhe o **ambiente da cena** que vale para a voz
+  de todos (Caverna, Masmorra, Catedral em ruínas, Templo, Salão, Túnel, Floresta, Vale).
+  Sem servidor TURN: em redes muito fechadas (4G com CGNAT, rede de empresa) um par pode
+  aparecer "sem conexão".
 - ⚡ **Criação rápida de criatura** (aba NPCs): uma ou várias fichas num clique — do Bestiário
   com a força **fraca** (Defesa −1, metade dos PV), **normal**, **forte** (Defesa +1, PV ×1,5,
   dano +1) ou **alfa** (Defesa +2, PV ×2, dano +2), ou uma criatura nova pela ameaça (Menor,

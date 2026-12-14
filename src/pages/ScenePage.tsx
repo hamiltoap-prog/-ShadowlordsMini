@@ -9,6 +9,9 @@ import { ScreenImageControl, ScreenImageOverlay, useScreenImage } from '../compo
 import { TableChat } from '../components/TableChat'
 import { GmCallResolver, PlayerGmCalls } from '../components/GmCalls'
 import { EncounterPanel } from '../components/EncounterPanel'
+import { PainelDaCall } from '../components/voz/PainelDaCall'
+import { useVoz } from '../components/voz/VozProvider'
+import { registrarLigarSom } from '../lib/ligarSom'
 import { CombatWindow, FloatingSheet, RequestsPopup } from '../components/sceneWindows'
 import { entryRef } from '../lib/combatEntry'
 import { defeatedEncounterIds, encounterIds, isEncounterToken, planSceneSwitch, sceneKeyOf } from '../lib/encounters'
@@ -200,6 +203,7 @@ export function ScenePage() {
   const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([])
   /** O navegador só toca som depois de um gesto — daí o botão de liberar. */
   const [audioEnabled, setAudioEnabled] = useState(false)
+  const voz = useVoz()
   const [audioStatus, setAudioStatus] = useState<Record<string, AudioStatus>>({})
   const audioHandles = useRef<Record<string, AudioChannelHandle>>({})
   const mapEdit = tool === 'mapa'
@@ -597,6 +601,14 @@ export function ScenePage() {
     for (const handle of Object.values(audioHandles.current)) handle.unlock()
     setAudioEnabled(true)
   }
+
+  // Entrar na call liga o som da mesa no mesmo clique (o navegador só deixa
+  // tocar dentro de um gesto).
+  const enableAudioRef = useRef(enableAudio)
+  useEffect(() => {
+    enableAudioRef.current = enableAudio
+  })
+  useEffect(() => registrarLigarSom(() => enableAudioRef.current()), [])
 
   function registerAudioChannel(label: string, handle: AudioChannelHandle | null) {
     if (handle) audioHandles.current[label] = handle
@@ -1090,6 +1102,7 @@ export function ScenePage() {
         />
       )}
       {isGM && <GmCallResolver tableId={tableId} />}
+      <PainelDaCall />
       {!isGM && uid && myCharacter && (
         <div className="fixed left-1/2 top-14 z-40 w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2">
           <PlayerGmCalls table={table} character={myCharacter} uid={uid} />
@@ -1503,6 +1516,7 @@ export function ScenePage() {
                     token={t}
                     width={tokenWidth(t, columns)}
                     activeTurn={isActiveTurn(t)}
+                    speaking={t.refType === 'character' && Boolean(t.refId && voz.personagensFalando.has(t.refId))}
                     hiddenFromPlayers={isGM && (t.hidden === true || hiddenInTheDark(t))}
                     characters={characters}
                     npcs={npcs}
@@ -1666,6 +1680,7 @@ function SceneTokenView({
   draggable,
   activeTurn = false,
   hiddenFromPlayers = false,
+  speaking = false,
   characters,
   npcs,
   onPointerDown,
@@ -1679,6 +1694,8 @@ function SceneTokenView({
   activeTurn?: boolean
   /** Só o Mestre está vendo esta criatura: ela está no escuro para os jogadores. */
   hiddenFromPlayers?: boolean
+  /** Call de voz: a pessoa desta peça está falando agora. */
+  speaking?: boolean
   characters: Character[]
   npcs: NPC[]
   onPointerDown: (e: React.PointerEvent) => void
@@ -1718,6 +1735,7 @@ function SceneTokenView({
     >
       {/* Pulso saindo da peça, para achar de quem é a vez num mapa cheio. O nome
           continua só no hover, como nas outras peças. */}
+      {speaking && <span className="voz-falando-anel pointer-events-none absolute inset-0 z-[1] rounded-full" data-speaking="" />}
       {activeTurn && (
         <span className="animate-turn-sonar pointer-events-none absolute inset-0 rounded-full border-2 border-[color:var(--gold-bright)]" />
       )}

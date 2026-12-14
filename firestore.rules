@@ -173,6 +173,50 @@ service cloud.firestore {
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isGM(tableId) || isSuperAdmin());
       }
 
+      // Call de voz: presença. Todos da mesa veem quem está na sala; cada
+      // um escreve só a própria presença. O áudio nunca passa pelo banco.
+      match /voz/{uid} {
+        allow read: if signedIn();
+        allow create, update: if signedIn() && request.auth.uid == uid &&
+          request.resource.data.uid == uid;
+        allow delete: if signedIn() && (request.auth.uid == uid || isGM(tableId) || isSuperAdmin());
+      }
+
+      // Sinais de conexão da call (oferta/resposta WebRTC): só remetente e
+      // destinatário leem.
+      match /vozSinais/{sinalId} {
+        allow read: if signedIn() &&
+          (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.de == request.auth.uid;
+        allow delete: if signedIn() &&
+          (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid || isGM(tableId));
+        allow read, delete: if isSuperAdmin();
+      }
+
+      // Controles do Mestre na call (quem está silenciado, ambiente da cena):
+      // todos leem, só o Mestre escreve.
+      match /vozMestre/{docId} {
+        allow read: if signedIn();
+        allow write: if isGM(tableId);
+        allow delete: if isSuperAdmin();
+      }
+
+      // Conversa a sós: SECRETA. Só o Mestre e o próprio jogador leem; só o
+      // Mestre abre e fecha.
+      match /vozPrivado/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isGM(tableId));
+        allow write: if isGM(tableId);
+        allow read, delete: if isSuperAdmin();
+      }
+
+      // Pedido de conversa a sós, do jogador para o Mestre. Também secreto.
+      match /vozPedidos/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isGM(tableId));
+        allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid;
+        allow delete: if signedIn() && (request.auth.uid == uid || isGM(tableId));
+        allow read, delete: if isSuperAdmin();
+      }
+
       // "O Mestre manda rolar" (busca e sabe-ou-não-sabe). O jogador só lê as
       // chamadas dele e só pode: apertar Rolar (aguardando → rolando) e, numa
       // busca resolvida, dizer com quem fica cada item (→ distribuindo). Quem

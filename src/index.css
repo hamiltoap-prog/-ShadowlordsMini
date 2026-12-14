@@ -491,3 +491,29 @@ input[type='range'] {
     zoom: 1.15;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Call de voz
+ * ------------------------------------------------------------------------- */
+
+/* A chapa da call: fundo sólido e um fio de ouro. */
+.plaque {
+  background: var(--surface-card);
+  border: 1px solid var(--gold-dark);
+}
+
+/* Quem está falando: a peça no mapa ganha um anel que pulsa. */
+@keyframes voz-anel {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.85), 0 0 0 0 rgba(74, 222, 128, 0.35) }
+  70% { box-shadow: 0 0 0 0.35em rgba(74, 222, 128, 0), 0 0 0 0.7em rgba(74, 222, 128, 0) }
+  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0), 0 0 0 0 rgba(74, 222, 128, 0) }
+}
+.voz-falando-anel {
+  border: 2px solid rgba(74, 222, 128, 0.95);
+  animation: voz-anel 1s ease-out infinite;
+}
+@keyframes voz-pulso { 0%, 100% { opacity: 1 } 50% { opacity: 0.45 } }
+.voz-pulso { animation: voz-pulso 0.8s ease-in-out infinite; box-shadow: 0 0 6px rgba(74, 222, 128, 0.9) }
+@media (prefers-reduced-motion: reduce) {
+  .voz-falando-anel, .voz-pulso { animation: none }
+}

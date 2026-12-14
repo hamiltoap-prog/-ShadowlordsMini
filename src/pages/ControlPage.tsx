@@ -4,6 +4,7 @@ import { CombatTracker } from '../components/CombatTracker'
 import { ConditionsBadges } from '../components/ConditionsBadges'
 import { GMDiceRoller } from '../components/GMDiceRoller'
 import { GmCallResolver, GmCallsPanel } from '../components/GmCalls'
+import { PainelDaCall } from '../components/voz/PainelDaCall'
 import { Portrait } from '../components/Portrait'
 import { SceneAudioBar } from '../components/SceneAudioBar'
 import { ScreenImageControl, useScreenImage } from '../components/ScreenImage'
@@ -178,6 +179,7 @@ function GmControl({ table, uid }: { table: GameTable; uid: string }) {
 
       <RequestsPopup table={table} characters={characters} />
       <GmCallResolver tableId={table.id} />
+      <PainelDaCall />
       {sheet && (
         <FloatingSheet
           table={table}

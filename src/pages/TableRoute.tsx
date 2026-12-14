@@ -9,6 +9,7 @@ import type { Character, GameTable } from '../types'
 import { CharacterCreate } from './CharacterCreate'
 import { GMDashboard } from './GMDashboard'
 import { PlayerView } from './PlayerView'
+import { PainelDaCall } from '../components/voz/PainelDaCall'
 
 export function TableRoute() {
   const { code = '' } = useParams()
@@ -93,7 +94,13 @@ export function TableRoute() {
     return <p className="p-8 text-center text-red-300">Mesa "{tableId}" não encontrada. Confira o código com o Mestre.</p>
   }
 
-  if (isGM) return <GMDashboard table={table} />
+  if (isGM)
+    return (
+      <>
+        <GMDashboard table={table} />
+        <PainelDaCall />
+      </>
+    )
 
   if (character === undefined) {
     return <p className="p-8 text-center text-purple-300/60">Procurando seu personagem...</p>
@@ -124,7 +131,12 @@ export function TableRoute() {
     )
   }
 
-  return <PlayerView table={table} characterId={character.id} uid={uid} />
+  return (
+    <>
+      <PlayerView table={table} characterId={character.id} uid={uid} />
+      <PainelDaCall elevado />
+    </>
+  )
 }
 
 function CharacterChooser({
