@@ -9,6 +9,8 @@ import { ScreenImageControl, ScreenImageOverlay, useScreenImage } from '../compo
 import { TableChat } from '../components/TableChat'
 import { CombatWindow, FloatingSheet, RequestsPopup } from '../components/sceneWindows'
 import { entryRef } from '../lib/combatEntry'
+import { defeatedEncounterIds, encounterIds, isEncounterToken, planSceneSwitch, sceneKeyOf } from '../lib/encounters'
+import { LIGHT_RX, hiddenInTheDark as hiddenFromPlayers, litTokensOf } from '../lib/sceneVisibility'
 import { displayNameInRoom } from '../lib/chat'
 import { getNickname } from '../lib/localMemory'
 import { SceneAudioBar } from '../components/SceneAudioBar'
@@ -21,7 +23,7 @@ import { KIND_STYLE } from '../lib/sceneStyle'
 import { useAuth } from '../hooks/useAuth'
 import { firebaseConfigured } from '../firebase'
 import { logNote } from '../lib/actions'
-import { anchorFog, drawFog, emptyFog, frameOf, isRevealed, paintFog, setAll, viewFog } from '../lib/fog'
+import { anchorFog, drawFog, emptyFog, frameOf, paintFog, setAll, viewFog } from '../lib/fog'
 import { newId } from '../lib/id'
 import { normalizeImageUrl } from '../lib/imageUrl'
 import {
@@ -50,6 +52,8 @@ import {
   cleanOldPings,
   listenCharacters,
   listenNPCs,
+  applyNpcPatches,
+  deleteNPCs,
   listenScene,
   listenSceneSecret,
   listenAudioTracks,
@@ -79,7 +83,7 @@ import type {
   TimeOfDay,
 } from '../types'
 import { LibraryPanel, MapPanel, PiecesPanel } from './scenePanels'
-import type { AddTokenFn } from './scenePanels'
+import type { AddTokenFn, Holding } from './scenePanels'
 
 const STAR_POSITIONS = [
   [8, 12], [17, 6], [23, 22], [34, 9], [41, 18], [52, 5], [61, 14], [69, 24],
@@ -102,17 +106,14 @@ const DARKNESS_ALPHA = 0.5
 /** O Mestre precisa enxergar a cena que está narrando: para ele a escuridão é
  * só uma sombra que mostra até onde a luz chega, como a névoa. */
 const DARKNESS_ALPHA_GM = 0.28
-/**
- * Alcance da luz como fração da largura do palco (e não em px): assim a poça de
+/*
+ * Alcance da luz (LIGHT_RX, em lib/sceneVisibility) como fração da largura do palco (e não em px): assim a poça de
  * luz é exatamente a mesma em qualquer tela — o que importa agora que ela
  * decide quais criaturas os jogadores enxergam. O raio vertical é derivado da
  * proporção do palco, para a poça sair redonda em vez de achatada.
  */
-const LIGHT_RX = 0.24
 /** Fração do alcance que fica totalmente livre de escuridão. */
 const LIGHT_CLEAR = 0.48
-/** Até onde a luz ainda revela uma criatura para os jogadores. */
-const LIGHT_REVEAL = 0.62
 /** Tamanho do brilho quente (efeito de tocha) sobre o alcance da luz. */
 const GLOW_SCALE = 0.65
 const MIN_ZOOM = 0.5
@@ -148,6 +149,9 @@ export function ScenePage() {
   const [characters, setCharacters] = useState<Character[]>([])
   const [npcs, setNpcs] = useState<NPC[]>([])
   const [library, setLibrary] = useState<SceneLibraryItem[]>([])
+  /** A faxina dos encontros só roda com a lista de NPCs já carregada. */
+  const [npcsLoaded, setNpcsLoaded] = useState(false)
+  const cleaningRef = useRef(new Set<string>())
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   /**
@@ -183,6 +187,14 @@ export function ScenePage() {
   const locateRef = useRef<(entry: string) => void>(() => {})
   const lastTurnRef = useRef<string | undefined>(undefined)
   const lastTokenTap = useRef<{ id: string; at: number } | null>(null)
+  /** Peça "na mão" do Mestre: o próximo clique no mapa decide onde ela vai. */
+  const [holding, setHolding] = useState<Holding | null>(null)
+  useEffect(() => {
+    if (!holding) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setHolding(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [holding])
   const [audioTracks, setAudioTracks] = useState<AudioTrack[]>([])
   /** O navegador só toca som depois de um gesto — daí o botão de liberar. */
   const [audioEnabled, setAudioEnabled] = useState(false)
@@ -354,7 +366,10 @@ export function ScenePage() {
   useEffect(() => {
     if (!firebaseConfigured || !uid) return
     const unsubChars = listenCharacters(tableId, setCharacters)
-    const unsubNpcs = listenNPCs(tableId, setNpcs)
+    const unsubNpcs = listenNPCs(tableId, (list) => {
+      setNpcs(list)
+      setNpcsLoaded(true)
+    })
     return () => {
       unsubChars()
       unsubNpcs()
@@ -435,6 +450,53 @@ export function ScenePage() {
     persistRef.current = persist
     charactersRef.current = characters
   })
+
+  /**
+   * Faxina dos encontros (só no Mestre): criatura de encontro que chega a 0 PV
+   * sai do mapa, da ordem de combate e tem a ficha temporária apagada. Espera
+   * a lista de NPCs E as peças ocultas chegarem — rodar com dados pela metade
+   * apagaria o que não devia.
+   */
+  useEffect(() => {
+    if (!isGM || !npcsLoaded || sceneState === undefined || secretTokensRef.current === null || !table) return
+    const dead = defeatedEncounterIds(npcs, cleaningRef.current)
+    if (dead.length === 0) return
+    dead.forEach((id) => cleaningRef.current.add(id))
+    const gone = new Set(dead)
+    const cur = sceneRef.current
+    persistRef.current({ ...cur, tokens: cur.tokens.filter((t) => !(t.refType === 'npc' && t.refId && gone.has(t.refId))) })
+    const order = table.combatOrder.filter((e) => !gone.has(e.slice(4)) || !e.startsWith('npc:'))
+    const names = npcs.filter((n) => gone.has(n.id)).map((n) => n.name)
+    void (async () => {
+      if (order.length !== table.combatOrder.length) {
+        await updateTable(tableId, { combatOrder: order, combatTurnIndex: Math.min(table.combatTurnIndex, Math.max(0, order.length - 1)) })
+      }
+      await deleteNPCs(tableId, dead)
+      await logNote({ tableId, actorName: 'Mestre', actorType: 'gm' }, `☠️ ${names.join(', ')} ${names.length > 1 ? 'caíram e saíram' : 'caiu e saiu'} de cena.`, 'table')
+    })().catch((err) => {
+      console.error('Erro na faxina dos encontros', err)
+      dead.forEach((id) => cleaningRef.current.delete(id))
+    })
+  }, [isGM, npcsLoaded, npcs, sceneState, table, tableId])
+
+  /** Troca de cena levando os encontros: guarda os de agora, traz os da nova. */
+  function switchScene(next: Scene) {
+    const plan = planSceneSwitch(sceneRef.current, next, npcs)
+    void applyNpcPatches(tableId, plan.npcPatches).catch((err) => console.error('Erro ao guardar o encontro', err))
+    persist(plan.scene)
+  }
+
+  /** A cena de agora virou um item da biblioteca: o encontro no mapa passa a ser dela. */
+  function adoptScene(next: Scene) {
+    const key = sceneKeyOf(next)
+    const ids = encounterIds(npcs)
+    const patches = [...new Set(next.tokens.filter((t) => isEncounterToken(t, ids)).map((t) => t.refId!))].map((id) => ({
+      id,
+      patch: { sceneKey: key },
+    }))
+    void applyNpcPatches(tableId, patches).catch((err) => console.error('Erro ao ligar o encontro à cena', err))
+    persist(next)
+  }
 
   // O eco do Firestore manda: se o Mestre mexeu nos ajustes (ou outra aba
   // escreveu), a ref acompanha o documento.
@@ -722,6 +784,32 @@ export function ScenePage() {
   // Arrastar o fundo para "andar" pelo mapa (pan). Ignorado se o pointerdown
   // começou em cima de uma peça (que já usa stopPropagation).
   function onViewportPointerDown(e: React.PointerEvent) {
+    // Peça na mão: vai para a casa clicada. A conta usa o retângulo do palco
+    // já com a lupa aplicada, então aproximar não erra a casa.
+    if (isGM && holding) {
+      e.preventDefault()
+      const raw = pointerToRelative(e.clientX, e.clientY)
+      if (holding.kind === 'tray') {
+        const t = sceneRef.current.tokens.find((x) => x.id === holding.id)
+        if (t) {
+          const pos = snap ? snapToGrid(raw.x, raw.y, tokenSquares(t, columns), columns, aspect) : raw
+          updateToken(t.id, { onBoard: true, ...pos })
+        }
+      } else {
+        const squares = holding.squares ?? (holding.token.kind === 'boss' ? 2 : 1)
+        const at = snap ? snapToGrid(raw.x, raw.y, squares, columns, aspect) : raw
+        if (holding.create) {
+          void holding
+            .create()
+            .then((token) => addToken(token, { at, squares }))
+            .catch((err) => console.error('Erro ao criar a criatura', err))
+        } else {
+          addToken(holding.token, { at, squares })
+        }
+      }
+      setHolding(null)
+      return
+    }
     // Alt + clique marca o mapa para todo mundo, com qualquer ferramenta ativa.
     if (e.altKey || tool === 'marcar') {
       e.preventDefault()
@@ -851,11 +939,7 @@ export function ScenePage() {
 
   // Sem luz no local: escurece o mapa inteiro, com "furos" de luz ao redor de
   // cada personagem com uma fonte de iluminação ativa (lightUntil no futuro).
-  const litTokens = boardTokens.filter((t) => {
-    if (t.refType !== 'character') return false
-    const c = characters.find((x) => x.id === t.refId)
-    return Boolean(c?.lightUntil && c.lightUntil > now)
-  })
+  const litTokens = litTokensOf(boardTokens, characters, now)
 
   /** A peça é do jogador que está olhando? */
   function isMine(t: SceneToken) {
@@ -868,16 +952,8 @@ export function ScenePage() {
    * e NPCs seguem visíveis: o grupo sabe onde os seus estão.
    */
   function hiddenInTheDark(t: SceneToken) {
-    // Terreno ainda não explorado esconde qualquer peça — menos a sua própria,
-    // que é como o jogador se localiza no mapa.
-    if (fog?.enabled && !isMine(t) && !isRevealed(fog, t.x, t.y)) return true
-    if (t.kind !== 'monster' && t.kind !== 'boss') return false
-    if (locationLit) return false
-    return !litTokens.some((l) => {
-      const dx = (t.x - l.x) / (LIGHT_RX * LIGHT_REVEAL)
-      const dy = (t.y - l.y) / (lightRy * LIGHT_REVEAL)
-      return dx * dx + dy * dy <= 1
-    })
+    // A conta mora em lib/sceneVisibility: a lista de alvos da ficha usa a mesma.
+    return hiddenFromPlayers(t, { fog, locationLit, litTokens, aspect, isMine })
   }
 
   /** Esta peça é de quem está agindo agora? */
@@ -1195,10 +1271,22 @@ export function ScenePage() {
               onPutOnBoard={putOnBoard}
               onRemoveToken={removeToken}
               onClear={() => persist({ ...sceneRef.current, tokens: [] })}
+              holding={holding}
+              onHold={setHolding}
+              onLocate={locateToken}
+              onOpenSheet={setSheetEntry}
             />
           )}
           {panel === 'biblioteca' && (
-            <LibraryPanel tableId={tableId} scene={scene} library={library} onOpen={persist} onAddToken={addToken} />
+            <LibraryPanel
+              tableId={tableId}
+              scene={scene}
+              library={library}
+              npcs={npcs}
+              onOpen={adoptScene}
+              onSwitch={switchScene}
+              onAddToken={addToken}
+            />
           )}
           {panel === 'imagem' && <ScreenImageControl tableId={tableId} current={screenImage} />}
           {panel === 'som' && (
@@ -1248,7 +1336,8 @@ export function ScenePage() {
             onPointerDown={onViewportPointerDown}
             onDrop={onDrop}
             onDragOver={(e) => isGM && e.preventDefault()}
-            className={`absolute inset-0 overflow-hidden ${tool === 'marcar' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
+            data-holding-cursor={holding ? '' : undefined}
+            className={`absolute inset-0 overflow-hidden ${tool === 'marcar' || holding ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
             style={{ touchAction: 'none' }}
           >
             {/* Tom ambiente de dia/noite — não acompanha o zoom/pan, é a "luz do céu". */}

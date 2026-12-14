@@ -1,4 +1,9 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { BESTIARY } from '../data/bestiary'
+import type { BestiaryEntry } from '../data/bestiary'
+import { ENCOUNTER_FOLDER, sceneKeyOf, withoutEncounterTokens } from '../lib/encounters'
+import { newId } from '../lib/id'
 import { Badge, Button, Input, SectionTitle, NumberInput, TabButton } from '../components/ui'
 import { FolderSelect, FolderTree } from '../components/Folders'
 import { StoryEditor } from '../components/story/StoryEditor'
@@ -19,6 +24,7 @@ import {
 import { openLibraryItem, snapshotOf } from '../lib/sceneLibrary'
 import {
   addSceneLibraryItem,
+  createNPC,
   deleteSceneLibraryItem,
   moveFolder,
   moveToFolder,
@@ -348,6 +354,33 @@ export function MapPanel({
 // Peças
 // ---------------------------------------------------------------------------
 
+/** Peça "na mão" do Mestre: da bandeja, ou nova (vai ser criada onde clicar). */
+export type Holding =
+  | { kind: 'tray'; id: string; label: string }
+  | {
+      kind: 'new'
+      label: string
+      token: Omit<SceneToken, 'id' | 'x' | 'y' | 'size'>
+      squares?: number
+      /** Ficha a criar só quando a peça for colocada (Bestiário): cancelar com
+       *  Esc não deixa ficha órfã. Devolve a peça já ligada à ficha nova. */
+      create?: () => Promise<Omit<SceneToken, 'id' | 'x' | 'y' | 'size'>>
+    }
+
+interface HoldSpec {
+  add: (opts: { onBoard: boolean }) => void
+  hold: () => void
+}
+
+type PieceTab = 'jogadores' | 'npcs' | 'bestiario' | 'soltas' | 'cena'
+const PIECE_TABS: [PieceTab, string][] = [
+  ['jogadores', 'Jogadores'],
+  ['npcs', 'NPCs'],
+  ['bestiario', 'Bestiário'],
+  ['soltas', 'Peças soltas'],
+  ['cena', 'Na cena'],
+]
+
 export function PiecesPanel({
   tableId,
   gmUid,
@@ -361,6 +394,10 @@ export function PiecesPanel({
   onPutOnBoard,
   onRemoveToken,
   onClear,
+  holding,
+  onHold,
+  onLocate,
+  onOpenSheet,
 }: {
   tableId: string
   gmUid: string
@@ -375,7 +412,15 @@ export function PiecesPanel({
   onPutOnBoard: (id: string) => void
   onRemoveToken: (id: string) => void
   onClear: () => void
+  /** A peça "na mão", esperando o clique no mapa. */
+  holding: Holding | null
+  onHold: (h: Holding | null) => void
+  /** Pisca a peça no mapa (e centraliza, com a lupa aproximada). */
+  onLocate: (t: SceneToken) => void
+  onOpenSheet: (entry: string) => void
 }) {
+  const [tab, setTab] = useState<PieceTab>('jogadores')
+  const [search, setSearch] = useState('')
   const [tokenLabel, setTokenLabel] = useState('')
   const [tokenUrl, setTokenUrl] = useState('')
   const [tokenKind, setTokenKind] = useState<SceneTokenKind>('monster')
@@ -383,7 +428,6 @@ export function PiecesPanel({
 
   const staged = scene.tokens.filter((t) => t.onBoard === false)
   const onBoard = scene.tokens.filter((t) => t.onBoard !== false)
-  const players = characters.filter((c) => c.ownerUid !== gmUid)
 
   function addLoose(onBoardNow: boolean) {
     onAddToken({ label: tokenLabel.trim(), imageUrl: normalizeImageUrl(tokenUrl) || undefined, kind: tokenKind }, { onBoard: onBoardNow })
@@ -391,94 +435,168 @@ export function PiecesPanel({
     setTokenUrl('')
   }
 
+  const q = search.trim().toLowerCase()
+  const match = (name: string) => !q || name.toLowerCase().includes(q)
+  const sceneKey = sceneKeyOf(scene)
+
+  /** Linha de quem pode virar peça: "+" põe numa casa livre, "segurar" deixa
+   *  clicar no mapa onde ela vai, 🎭 prepara na bandeja. */
+  function addRow(key: string, name: string, tone: string, spec: HoldSpec, extra?: ReactNode) {
+    const held = holding?.kind === 'new' && holding.label === name
+    return (
+      <div key={key} className="flex flex-wrap items-center gap-1.5" data-add-row={name}>
+        <span className={`min-w-0 flex-1 truncate ${tone}`}>{name}</span>
+        {extra}
+        <button data-add-token={name} onClick={() => spec.add({ onBoard: true })} className="rounded border border-purple-800/50 px-1.5 py-0.5 hover:border-purple-400" title="Põe numa casa livre do mapa">
+          + mapa
+        </button>
+        <button
+          data-hold-token={name}
+          onClick={() => (held ? onHold(null) : spec.hold())}
+          className={`rounded border px-1.5 py-0.5 ${held ? 'border-[color:var(--gold)] text-[color:var(--gold-bright)]' : 'border-purple-800/50 hover:border-purple-400'}`}
+          title="Escolha e clique no mapa onde a peça vai (Esc cancela)"
+        >
+          {held ? 'segurando…' : 'segurar'}
+        </button>
+        <button
+          title="Preparar na bandeja em vez de colocar direto no mapa"
+          onClick={() => spec.add({ onBoard: false })}
+          className="rounded border border-purple-800/30 px-1.5 py-0.5 text-purple-300/70 hover:border-purple-500"
+        >
+          🎭
+        </button>
+      </div>
+    )
+  }
+
+  function charSpec(c: Character): HoldSpec {
+    const kind: SceneTokenKind = c.ownerUid === gmUid ? 'npc' : 'pc'
+    const token = { label: c.name, imageUrl: c.portraitUrl, kind, refType: 'character' as const, refId: c.id }
+    return { add: (o) => onAddToken(token, o), hold: () => onHold({ kind: 'new', label: c.name, token }) }
+  }
+  function npcSpec(n: NPC): HoldSpec {
+    const token = { label: n.name, imageUrl: resolveCreaturePortrait(n.name, n.portraitUrl), kind: 'monster' as const, refType: 'npc' as const, refId: n.id }
+    const squares = squaresForTokenSize(n.tokenSize)
+    return {
+      add: (o) => onAddToken(token, { ...o, squares }),
+      hold: () => onHold({ kind: 'new', label: n.name, token, squares }),
+    }
+  }
+  /** Do Bestiário: cria uma ficha temporária de encontro, desta cena, e a peça. */
+  function bestiarySpec(b: BestiaryEntry): HoldSpec {
+    async function create() {
+      const npc = await createNPC(tableId, {
+        tableId,
+        name: b.name,
+        defense: b.defense,
+        hp: { current: b.hp, max: b.hp },
+        attacks: b.attacks.map((a) => ({ id: newId(), name: a.name, dano: a.dano, note: a.note })),
+        sourceLabel: `${b.category}${b.special ? ' — ' + b.special : ''}`,
+        portraitUrl: resolveCreaturePortrait(b.name, undefined),
+        folder: ENCOUNTER_FOLDER,
+        encounter: true,
+        sceneKey,
+        visible: false,
+        createdAt: Date.now(),
+      })
+      return { label: npc.name, imageUrl: npc.portraitUrl, kind: 'monster' as const, refType: 'npc' as const, refId: npc.id }
+    }
+    return {
+      add: (o) => void create().then((token) => onAddToken(token, o)),
+      hold: () => onHold({ kind: 'new', label: b.name, token: { label: b.name, kind: 'monster' }, create }),
+    }
+  }
+
+  const players = characters.filter((c) => c.ownerUid !== gmUid)
+  const gmChars = characters.filter((c) => c.ownerUid === gmUid)
+  const shownChars = tab === 'jogadores' ? players.filter((c) => match(c.name)) : []
+  type NpcRow = { c: Character; n?: undefined } | { n: NPC; c?: undefined }
+  const npcRows: NpcRow[] = [...gmChars.map((c): NpcRow => ({ c })), ...npcs.map((n): NpcRow => ({ n }))]
+  const shownNpcs = npcRows.filter((x) => match(x.c ? x.c.name : x.n.name))
+  const shownBeasts = BESTIARY.filter((b) => match(b.name) || match(b.category))
+  const shownBoard = onBoard.filter((t) => match(t.label))
+
   return (
     <div className="flex flex-col gap-3 text-xs text-purple-200" data-pieces-panel="">
       <div className="flex flex-wrap items-center gap-1.5">
         <SectionTitle>Peças</SectionTitle>
-        <span className="text-purple-400/60">"+" põe direto no mapa, numa casa livre · 🎭 prepara na bandeja</span>
+        <span className="flex flex-wrap gap-0.5" data-pieces-tabs="">
+          {PIECE_TABS.map(([k, name]) => (
+            <TabButton key={k} active={tab === k} onClick={() => setTab(k)} data-pieces-tab={k}>
+              {name}
+              {k === 'cena' ? ` (${onBoard.length})` : ''}
+            </TabButton>
+          ))}
+        </span>
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar nesta aba…"
+          style={{ width: '11rem' }}
+          className="ml-auto text-xs"
+          data-pieces-search=""
+        />
       </div>
+      {holding && (
+        <p className="text-[color:var(--gold-bright)]" data-holding="">
+          Segurando “{holding.label}” — clique no mapa onde ela vai. Esc cancela.
+        </p>
+      )}
 
-      <div className="flex flex-wrap gap-1.5">
-        {characters.map((c) => {
-          const kind: SceneTokenKind = c.ownerUid === gmUid ? 'npc' : 'pc'
-          const token = { label: c.name, imageUrl: c.portraitUrl, kind, refType: 'character' as const, refId: c.id }
-          return (
-            <span key={c.id} className="flex items-center gap-0.5">
-              <button
-                data-add-token={c.name}
-                onClick={() => onAddToken(token)}
-                className={`rounded-full border px-2 py-0.5 ${
-                  kind === 'npc'
-                    ? 'border-sky-800/50 text-sky-200 hover:border-sky-500'
-                    : 'border-emerald-800/50 text-emerald-200 hover:border-emerald-500'
-                }`}
-              >
-                + {c.name}
-              </button>
-              <button
-                title="Preparar na bandeja em vez de colocar direto no mapa"
-                onClick={() => onAddToken(token, { onBoard: false })}
-                className="rounded-full border border-purple-800/30 px-1.5 py-0.5 text-purple-300/70 hover:border-purple-500"
-              >
-                🎭
-              </button>
-            </span>
-          )
-        })}
-        {npcs.map((n) => {
-          const token = {
-            label: n.name,
-            imageUrl: resolveCreaturePortrait(n.name, n.portraitUrl),
-            kind: 'monster' as const,
-            refType: 'npc' as const,
-            refId: n.id,
-          }
-          const squares = squaresForTokenSize(n.tokenSize)
-          return (
-            <span key={n.id} className="flex items-center gap-0.5">
-              <button
-                data-add-token={n.name}
-                onClick={() => onAddToken(token, { squares })}
-                className="rounded-full border border-orange-800/50 px-2 py-0.5 text-orange-200 hover:border-orange-500"
-              >
-                + {n.name}
-              </button>
-              <button
-                title="Preparar na bandeja em vez de colocar direto no mapa"
-                onClick={() => onAddToken(token, { onBoard: false, squares })}
-                className="rounded-full border border-orange-800/30 px-1.5 py-0.5 text-orange-300/70 hover:border-orange-500"
-              >
-                🎭
-              </button>
-            </span>
-          )
-        })}
-        {characters.length === 0 && npcs.length === 0 && <span className="text-purple-400/50">Nenhuma ficha na mesa ainda.</span>}
-      </div>
+      {tab === 'jogadores' && (
+        <div className="flex flex-col gap-1">
+          {shownChars.map((c) => addRow(c.id, c.name, 'text-emerald-200', charSpec(c)))}
+          {players.length === 0 && <span className="text-purple-400/50">Nenhum jogador com ficha na mesa ainda.</span>}
+        {players.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-purple-900/30 pt-2">
+            <span className="uppercase tracking-[0.14em] text-purple-400/60">Luz</span>
+            {players.map((c) => {
+              const lit = Boolean(c.lightUntil && c.lightUntil > now)
+              return (
+                <button
+                  key={c.id}
+                  data-torch={c.name}
+                  title={lit ? 'Apagar a luz deste personagem' : 'Acender uma luz para este personagem (1 hora)'}
+                  onClick={() => void updateCharacter(tableId, c.id, { lightUntil: lit ? 0 : Date.now() + TORCH_MS })}
+                  className={`rounded-full border px-2 py-0.5 ${
+                    lit ? 'border-amber-500/70 bg-amber-900/30 text-amber-200' : 'border-purple-800/50 text-purple-300/70 hover:border-amber-500'
+                  }`}
+                >
+                  {lit ? '🔥' : '·'} {c.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
-      {players.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-purple-900/30 pt-2">
-          <span className="uppercase tracking-[0.14em] text-purple-400/60">Luz</span>
-          {players.map((c) => {
-            const lit = Boolean(c.lightUntil && c.lightUntil > now)
-            return (
-              <button
-                key={c.id}
-                data-torch={c.name}
-                title={lit ? 'Apagar a luz deste personagem' : 'Acender uma luz para este personagem (1 hora)'}
-                onClick={() => void updateCharacter(tableId, c.id, { lightUntil: lit ? 0 : Date.now() + TORCH_MS })}
-                className={`rounded-full border px-2 py-0.5 ${
-                  lit ? 'border-amber-500/70 bg-amber-900/30 text-amber-200' : 'border-purple-800/50 text-purple-300/70 hover:border-amber-500'
-                }`}
-              >
-                {lit ? '🔥' : '·'} {c.name}
-              </button>
-            )
-          })}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-purple-900/30 pt-2">
+      {tab === 'npcs' && (
+        <div className="flex flex-col gap-1">
+          {shownNpcs.map((x) =>
+            x.c
+              ? addRow(x.c.id, x.c.name, 'text-sky-200', charSpec(x.c))
+              : addRow(x.n.id, x.n.name, 'text-orange-200', npcSpec(x.n), x.n.encounter ? <Badge>encontro</Badge> : undefined),
+          )}
+          {shownNpcs.length === 0 && <span className="text-purple-400/50">Nenhum NPC{q ? ' com esse nome' : ' na mesa ainda'}.</span>}
+        </div>
+      )}
+
+      {tab === 'bestiario' && (
+        <div className="flex flex-col gap-1">
+          <p className="text-purple-400/60">
+            Cria uma ficha temporária de <b>encontro</b> desta cena (pasta “{ENCOUNTER_FOLDER}”): ela sai e volta com a cena, e
+            some sozinha ao chegar a 0 PV.
+          </p>
+          <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+            {shownBeasts.map((b) => addRow(b.name, `${b.name} · Def ${b.defense} · PV ${b.hp}`, 'text-orange-200', bestiarySpec(b)))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'soltas' &&
+      <div className="flex flex-wrap items-center gap-2">
         <Input value={tokenLabel} onChange={(e) => setTokenLabel(e.target.value)} placeholder="Nome do ícone" style={{ width: '10rem' }} />
         <ImageUrlInput value={tokenUrl} onChange={setTokenUrl} placeholder="URL da imagem (opcional, aceita link do Google Drive)" style={{ width: '14rem' }} />
         <KindSelect value={tokenKind} onChange={setTokenKind} />
@@ -507,6 +625,7 @@ export function PiecesPanel({
         </Button>
         {saved && <span className="text-emerald-300">"{saved}" guardado.</span>}
       </div>
+      }
 
       {staged.length > 0 && (
         <div className="flex flex-col gap-1.5 border-t border-purple-900/30 pt-2" data-tray="">
@@ -522,6 +641,14 @@ export function PiecesPanel({
                 <Button variant="primary" onClick={() => onPutOnBoard(t.id)} className="text-xs">
                   Colocar no mapa
                 </Button>
+                <Button
+                  onClick={() => onHold(holding?.kind === 'tray' && holding.id === t.id ? null : { kind: 'tray', id: t.id, label: t.label })}
+                  className="text-xs"
+                  data-hold-tray={t.label}
+                  title="Clique no mapa onde ela vai (Esc cancela)"
+                >
+                  {holding?.kind === 'tray' && holding.id === t.id ? 'segurando…' : 'segurar'}
+                </Button>
                 <button className="text-red-400 hover:text-red-200" onClick={() => onRemoveToken(t.id)}>
                   remover
                 </button>
@@ -531,7 +658,8 @@ export function PiecesPanel({
         </div>
       )}
 
-      {onBoard.length > 0 && (
+      {tab === 'cena' && onBoard.length === 0 && <p className="text-purple-400/50">Nenhuma peça no mapa.</p>}
+      {tab === 'cena' && onBoard.length > 0 && (
         <div className="flex flex-col gap-1 border-t border-purple-900/30 pt-2" data-board-list="">
           <div className="flex items-center justify-between">
             <p className="uppercase tracking-[0.14em] text-purple-400/60">No mapa</p>
@@ -539,7 +667,7 @@ export function PiecesPanel({
               Remover todas
             </Button>
           </div>
-          {onBoard.map((t) => (
+          {shownBoard.map((t) => (
             <div key={t.id} className="flex flex-wrap items-center gap-2" data-piece-row={t.label}>
               <span className={`w-32 truncate ${t.hidden ? 'italic text-purple-400/70' : ''}`}>
                 {t.hidden && <span title="Oculta: só você vê">◌ </span>}
@@ -557,6 +685,18 @@ export function PiecesPanel({
               >
                 {t.hidden ? 'revelar' : 'ocultar'}
               </button>
+              <button className="text-purple-300 hover:text-purple-100" title="Mostra onde a peça está" onClick={() => onLocate(t)} data-locate="">
+                localizar
+              </button>
+              {t.refType && t.refId && (
+                <button
+                  className="text-purple-300 hover:text-purple-100"
+                  onClick={() => onOpenSheet(`${t.refType === 'character' ? 'char' : 'npc'}:${t.refId}`)}
+                  data-open-sheet=""
+                >
+                  ficha
+                </button>
+              )}
               <KindSelect value={t.kind} onChange={(k) => onUpdateToken(t.id, { kind: k })} />
               <label className="flex items-center gap-1" title="Tamanho em quadrados da grade">
                 quadrados
@@ -629,13 +769,20 @@ export function LibraryPanel({
   tableId,
   scene,
   library,
+  npcs,
   onOpen,
+  onSwitch,
   onAddToken,
 }: {
   tableId: string
   scene: Scene
   library: SceneLibraryItem[]
+  /** Para tirar do retrato as peças de encontro (elas moram nas fichas). */
+  npcs: NPC[]
+  /** A cena de agora passa a ser um item da biblioteca (sem trocar nada). */
   onOpen: (next: Scene) => void
+  /** Troca de cena: os encontros da que sai são guardados e os da que entra voltam. */
+  onSwitch: (next: Scene) => void
   onAddToken: AddTokenFn
 }) {
   const [label, setLabel] = useState('')
@@ -662,13 +809,35 @@ export function LibraryPanel({
     setTimeout(() => setNotice(''), 3500)
   }
 
+  /** O retrato vai sem as peças de encontro: elas voltam pelas fichas. */
+  function portrait(): Scene {
+    return { ...scene, tokens: withoutEncounterTokens(scene.tokens, npcs) }
+  }
+
+  /** "+ Nova cena": mapa em branco, sem peças, já no ar. */
+  async function newScene() {
+    const name = window.prompt('Nome da cena nova')?.trim()
+    if (!name) return
+    const blank: Scene = { ...scene, backgroundUrl: '', tokens: [], fog: undefined, map: undefined, fromLibraryId: undefined }
+    const item = await addSceneLibraryItem(tableId, {
+      kind: 'map',
+      label: name,
+      imageUrl: '',
+      folder: folderToSave(folder),
+      snapshot: snapshotOf(blank),
+      createdAt: Date.now(),
+    })
+    onSwitch(openLibraryItem(scene, item))
+    tell(`"${name}" criada e aberta.`)
+  }
+
   async function saveNew() {
     const item = await addSceneLibraryItem(tableId, {
       kind: 'map',
       label: label.trim(),
       imageUrl: scene.backgroundUrl,
       folder: folderToSave(folder),
-      snapshot: snapshotOf(scene),
+      snapshot: snapshotOf(portrait()),
       createdAt: Date.now(),
     })
     // A cena em jogo passa a ser a guardada: o próximo ajuste já pode gravar
@@ -681,7 +850,7 @@ export function LibraryPanel({
   async function saveOver(item: SceneLibraryItem) {
     await updateSceneLibraryItem(tableId, item.id, {
       imageUrl: scene.backgroundUrl,
-      snapshot: snapshotOf(scene),
+      snapshot: snapshotOf(portrait()),
       updatedAt: Date.now(),
     })
     tell(`"${item.label}" atualizada.`)
@@ -783,7 +952,7 @@ export function LibraryPanel({
         <button
           className="flex min-w-0 items-center gap-1.5 truncate text-left text-purple-100 hover:text-purple-300"
           title={item.snapshot ? 'Abre a cena inteira, como foi guardada' : 'Item antigo: troca só a imagem do mapa'}
-          onClick={() => onOpen(openLibraryItem(scene, item))}
+          onClick={() => onSwitch(openLibraryItem(scene, item))}
         >
           🗺️ <span className="truncate">{item.label}</span>
         </button>
@@ -827,6 +996,9 @@ export function LibraryPanel({
           </datalist>
           <Button disabled={!label.trim() || (!scene.backgroundUrl && scene.tokens.length === 0)} onClick={saveNew}>
             {openItem ? 'Guardar como nova' : 'Guardar cena'}
+          </Button>
+          <Button variant="ghost" onClick={() => void newScene()} data-new-scene="" title="Cena vazia, com nome, já colocada no mapa">
+            + Nova cena
           </Button>
           {notice && <span className="text-emerald-300">{notice}</span>}
         </div>

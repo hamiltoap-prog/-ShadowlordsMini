@@ -92,6 +92,19 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   Aceitar e Negar com motivo) e a **ficha flutuante** — toque duplo na peça abre a ficha
   completa por cima do mapa (o Mestre, de qualquer um; o jogador, a sua). "Mostrar no mapa"
   pisca a peça, e ao passar a vez a lupa de cada um vai até quem age.
+- 🧩 **Painel de peças em abas** (Jogadores, NPCs, Bestiário, Peças soltas, Na cena) com busca.
+  **Segurar e clicar**: escolha a peça e clique na casa do mapa onde ela vai (funciona com a
+  lupa aproximada; Esc cancela) — vale também para as da bandeja. Na aba Na cena: ocultar ou
+  revelar, localizar (pisca a peça), abrir a ficha, recolher para a bandeja e remover.
+- 🏕️ **Cada cena com o seu encontro**: criatura posta pelo Bestiário vira ficha temporária de
+  encontro (pasta "Encontros") daquela cena. Trocar de cena guarda as peças do encontro na
+  própria ficha e traz as da cena que entra, no mesmo lugar e do mesmo jeito (oculta ou não);
+  o retrato guardado na biblioteca não leva essas peças, para não duplicar. **+ Nova cena** cria
+  uma cena em branco, com nome, já no mapa. Criatura de encontro que chega a 0 PV sai do mapa,
+  da ordem de combate e tem a ficha temporária apagada.
+- 🎯 **Alvos só da cena no ar**: na ficha, as criaturas que podem ser alvo são as que estão à
+  vista na tela de jogo — com a cena revelada, fora da bandeja, sem estar oculta, na névoa ou no
+  escuro. Quando a lista fica vazia ou curta, a ficha diz por quê.
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha
 - 🖼️ **Arte oficial das criaturas**: as 42 ilustrações do Bestiário vêm junto. Adicionou do
   Bestiário, a criatura já chega com a sua — na ficha, na peça do mapa e na lista de referência,

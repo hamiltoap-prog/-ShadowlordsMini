@@ -284,6 +284,30 @@ export async function updateNPC(tableId: string, npcId: string, patch: Partial<N
   await updateDoc(doc(npcsCol(tableId), npcId), stripUndefined(patch))
 }
 
+/**
+ * Várias fichas de uma vez (troca de cena com encontros). Um campo
+ * `undefined` no patch APAGA o campo no banco — é como a peça guardada sai da
+ * ficha quando volta ao mapa.
+ */
+export async function applyNpcPatches(tableId: string, patches: { id: string; patch: Partial<NPC> }[]) {
+  if (patches.length === 0) return
+  const batch = writeBatch(requireDb())
+  for (const { id, patch } of patches) {
+    const data: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(patch)) data[k] = v === undefined ? deleteField() : stripUndefined(v)
+    batch.update(doc(npcsCol(tableId), id), data)
+  }
+  await batch.commit()
+}
+
+/** Apaga fichas de encontro (as peças saem do mapa por quem chamou). */
+export async function deleteNPCs(tableId: string, ids: readonly string[]) {
+  if (ids.length === 0) return
+  const batch = writeBatch(requireDb())
+  for (const id of ids) batch.delete(doc(npcsCol(tableId), id))
+  await batch.commit()
+}
+
 export async function deleteNPC(tableId: string, npcId: string) {
   await deleteDoc(doc(npcsCol(tableId), npcId))
 }

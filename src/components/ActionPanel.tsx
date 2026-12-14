@@ -3,9 +3,10 @@ import { SPELLS } from '../data/spells'
 import { gearBonus, gearTestBonus } from '../lib/gear'
 import { ancestryAttackBonus, ancestryDamageBonus, ancestrySpellBonus } from '../lib/ancestry'
 import { MAX_HP_ON_ROLL, affordableHpBoost, hpNeededForSuccess, requestRoll, spendHpOnRoll } from '../lib/rollFlow'
-import { listenCharacters, listenMyRollRequests, listenNPCs } from '../lib/store'
+import { sceneTargets, targetListReason, visibilityContext } from '../lib/sceneVisibility'
+import { listenCharacters, listenMyRollRequests, listenNPCs, listenScene } from '../lib/store'
 import { ATTRIBUTE_KEYS, ATTRIBUTE_LABELS } from '../types'
-import type { AttributeKey, Character, GameTable, NPC, RollRequest } from '../types'
+import type { AttributeKey, Character, GameTable, NPC, RollRequest, Scene, SceneToken } from '../types'
 import { Badge, Button, Select, TabButton, NumberInput } from './ui'
 
 type Tab = 'teste' | 'ataque' | 'dano' | 'feitico'
@@ -21,8 +22,19 @@ interface Combatant {
  * A quem o personagem pode mirar: só as criaturas que estão *dentro* do combate
  * em andamento — e nunca ele mesmo. Fora do combate a lista é vazia e a Defesa
  * do alvo volta a ser digitada à mão, como antes.
+ *
+ * Criaturas (NPCs) ainda precisam estar à vista na cena no ar: com a peça no
+ * tabuleiro, sem estar oculta, na névoa ou no escuro — a lista não pode
+ * entregar a emboscada que a tela de jogo esconde. Os personagens do grupo
+ * seguem na lista: o grupo sabe onde os seus estão.
  */
-function combatantsFor(table: GameTable, character: Character, characters: Character[], npcs: NPC[]): Combatant[] {
+function combatantsFor(
+  table: GameTable,
+  character: Character,
+  characters: Character[],
+  npcs: NPC[],
+  seen: readonly SceneToken[],
+): Combatant[] {
   const list: Combatant[] = []
   for (const entry of table.combatOrder) {
     const [kind, refId] = entry.split(':')
@@ -32,7 +44,8 @@ function combatantsFor(table: GameTable, character: Character, characters: Chara
       if (c) list.push({ id: entry, name: c.name, defense: c.defense, kind: 'char' })
     } else {
       const n = npcs.find((x) => x.id === refId)
-      if (n) list.push({ id: entry, name: n.name, defense: n.defense, kind: 'npc' })
+      const inSight = seen.some((t) => t.refType === 'npc' && t.refId === refId)
+      if (n && inSight) list.push({ id: entry, name: n.name, defense: n.defense, kind: 'npc' })
     }
   }
   return list
@@ -47,11 +60,14 @@ function TargetPicker({
   combatants,
   targetId,
   onChange,
+  reason,
 }: {
   inCombat: boolean
   combatants: Combatant[]
   targetId: string
   onChange: (id: string) => void
+  /** Por que a lista está vazia ou curta (cena fora do ar, névoa, escuridão). */
+  reason: string | null
 }) {
   if (!inCombat) {
     return (
@@ -62,7 +78,11 @@ function TargetPicker({
     )
   }
   if (combatants.length === 0) {
-    return <p className="text-xs text-purple-300/50">🎯 Nenhuma outra criatura no combate para mirar.</p>
+    return (
+      <p className="text-xs text-purple-300/50" data-target-reason="">
+        🎯 Nenhuma outra criatura à vista no combate para mirar.{reason ? ` ${reason}` : ''}
+      </p>
+    )
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -75,6 +95,11 @@ function TargetPicker({
           </option>
         ))}
       </Select>
+      {reason && (
+        <span className="text-[11px] text-purple-300/50" data-target-reason="">
+          {reason}
+        </span>
+      )}
     </div>
   )
 }
@@ -98,10 +123,18 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
   const [tableChars, setTableChars] = useState<Character[]>([])
   const [tableNpcs, setTableNpcs] = useState<NPC[]>([])
   const [targetId, setTargetId] = useState('')
+  const [scene, setScene] = useState<Scene | null>(null)
+  // Relógio da luz: uma tocha que se apaga tira da lista quem estava no escuro.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(id)
+  }, [])
 
   useEffect(() => listenMyRollRequests(table.id, character.id, setMyRequests), [table.id, character.id])
   useEffect(() => listenCharacters(table.id, setTableChars), [table.id])
   useEffect(() => listenNPCs(table.id, setTableNpcs), [table.id])
+  useEffect(() => listenScene(table.id, setScene), [table.id])
 
   const skillBonus = skillName ? 1 : 0
   const attrMod = character.attributes[attrKey].mod
@@ -121,7 +154,11 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
   const gearDamage = gearBonus(character, 'dano')
   const gearSpell = gearBonus(character, 'feiticaria')
   const inCombat = table.combatActive && table.combatOrder.includes(`char:${character.id}`)
-  const combatants = inCombat ? combatantsFor(table, character, tableChars, tableNpcs) : []
+  const isGM = uid === table.gmUid
+  const sightCtx = scene ? visibilityContext(scene, tableChars, now, character.id) : null
+  const seen = sceneTargets(scene, isGM, sightCtx)
+  const targetReason = inCombat ? targetListReason(scene, isGM, sightCtx) : null
+  const combatants = inCombat ? combatantsFor(table, character, tableChars, tableNpcs, seen) : []
   // Se o alvo saiu do combate (ou o combate acabou), a escolha se desfaz sozinha.
   const target = combatants.find((t) => t.id === targetId) ?? null
   const effectiveDefense = target ? target.defense : targetDefense
@@ -255,7 +292,7 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
 
         {tab === 'ataque' && (
           <div className="flex flex-col gap-2">
-            <TargetPicker inCombat={inCombat} combatants={combatants} targetId={targetId} onChange={setTargetId} />
+            <TargetPicker inCombat={inCombat} combatants={combatants} targetId={targetId} onChange={setTargetId} reason={targetReason} />
             <div className="flex flex-wrap items-center gap-2">
               <Select value={weaponIdx} onChange={(e) => setWeaponIdx(Number(e.target.value))} className="w-auto">
                 {equipped.length === 0 && <option value={0}>Desarmado</option>}
@@ -307,7 +344,7 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
 
         {tab === 'dano' && (
           <div className="flex flex-col gap-2">
-            <TargetPicker inCombat={inCombat} combatants={combatants} targetId={targetId} onChange={setTargetId} />
+            <TargetPicker inCombat={inCombat} combatants={combatants} targetId={targetId} onChange={setTargetId} reason={targetReason} />
             <div className="flex flex-wrap items-center gap-2">
               <Select value={weaponIdx} onChange={(e) => setWeaponIdx(Number(e.target.value))} className="w-auto">
                 {equipped.length === 0 && <option value={0}>Desarmado (1d3)</option>}
@@ -351,7 +388,7 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
                 Pedir conjuração
               </Button>
             </div>
-            <TargetPicker inCombat={inCombat} combatants={combatants} targetId={targetId} onChange={setTargetId} />
+            <TargetPicker inCombat={inCombat} combatants={combatants} targetId={targetId} onChange={setTargetId} reason={targetReason} />
             <p className="text-xs text-purple-300/60">{spell.efeito}</p>
             {target && (
               <p className="text-xs text-purple-300/50">

@@ -345,6 +345,13 @@ export interface NPC {
   traits?: NPCTrait[]
   /** Tamanho do ícone no mapa (fração da largura do tabuleiro). */
   tokenSize?: number
+  /** Ficha temporária de encontro (pasta "Encontros"): pertence a uma cena e
+   *  sai de cena com ela. Some sozinha quando chega a 0 PV. */
+  encounter?: boolean
+  /** De qual cena é o encontro (ver `sceneKeyOf`). */
+  sceneKey?: string
+  /** A peça, guardada enquanto a cena dela não está no mapa. */
+  storedToken?: SceneToken
 }
 
 export interface GameTable {
