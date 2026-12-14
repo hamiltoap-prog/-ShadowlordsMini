@@ -97,6 +97,15 @@ export function GMDashboard({ table }: { table: GameTable }) {
           >
             🗺️ Tela de jogo
           </Link>
+          <Link
+            to={`/t/${table.id}/controle`}
+            target="_blank"
+            data-controle-link=""
+            title="Abra no tablet ou no celular: botões grandes para conduzir a cena"
+            className="rounded-lg border border-purple-700/50 bg-purple-950/40 px-3 py-1.5 text-sm text-purple-100 hover:border-purple-500"
+          >
+            📱 Controle do Mestre
+          </Link>
           <button
             onClick={copyCode}
             className="rounded-lg border border-purple-700/50 bg-purple-950/40 px-3 py-1.5 text-sm text-purple-100"

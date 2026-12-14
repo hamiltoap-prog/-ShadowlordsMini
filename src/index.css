@@ -474,3 +474,20 @@ input[type='range'] {
     bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Controle do Mestre (tablet/celular): alvos de toque grandes. */
+.controle-grande button,
+.controle-grande input,
+.controle-grande select {
+  min-height: 2.75rem;
+}
+.controle-grande input[type='checkbox'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+}
+@media (min-width: 768px) {
+  .controle-grande {
+    zoom: 1.15;
+  }
+}

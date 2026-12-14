@@ -105,6 +105,12 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
 - 🎯 **Alvos só da cena no ar**: na ficha, as criaturas que podem ser alvo são as que estão à
   vista na tela de jogo — com a cena revelada, fora da bandeja, sem estar oculta, na névoa ou no
   escuro. Quando a lista fica vazia ou curta, a ficha diz por quê.
+- 📱 **Controle do Mestre** (`/t/CODIGO/controle`, link no painel e na tela de jogo): uma terceira
+  tela para tablet ou celular, só de botões grandes e sem o mapa. Abas Cena (no ar, dia/noite,
+  luz, quem move as peças, cartões de cada personagem/criatura com PV, condições, vez, Ficha e
+  Ocultar/Revelar), Combate, Som (escolhe as faixas, mas não toca nada ali), Testes, Dados, Cenas
+  (troca de cena com os encontros e + Nova cena) e Imagem. "Adicionar peça" ali vai para a
+  bandeja. Jogador que abrir o link vê só "Esta tela é só do Mestre".
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha
 - 🖼️ **Arte oficial das criaturas**: as 42 ilustrações do Bestiário vêm junto. Adicionou do
   Bestiário, a criatura já chega com a sua — na ficha, na peça do mapa e na lista de referência,

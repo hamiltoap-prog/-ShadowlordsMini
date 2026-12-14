@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { AudioChannel } from '../components/TableAudio'
 import type { AudioChannelHandle, AudioStatus } from '../components/TableAudio'
 import { DiceOverlay } from '../components/DiceOverlay'
@@ -1216,6 +1216,15 @@ export function ScenePage() {
               />
               jogadores movem a própria peça
             </label>
+            <Link
+              to={`/t/${tableId}/controle`}
+              target="_blank"
+              data-controle-link=""
+              title="Abra no tablet ou no celular: botões grandes para conduzir a cena"
+              className="text-xs text-purple-300 underline-offset-2 hover:text-purple-100 hover:underline"
+            >
+              📱 controle
+            </Link>
             <div className="ml-auto flex flex-wrap gap-0.5" data-gm-panels="">
               {(
                 [

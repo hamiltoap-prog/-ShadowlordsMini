@@ -27,8 +27,12 @@ export function SceneAudioBar({
   onEnable,
   onDisable,
   onPatchAudio,
+  remote = false,
 }: {
   mode?: 'bar' | 'panel'
+  /** Controle remoto (o tablet do Mestre): escolhe as faixas, mas não toca
+   *  nada aqui — sem o botão de ligar o som. */
+  remote?: boolean
   isGM: boolean
   tracks: AudioTrack[]
   scene: Scene
@@ -87,7 +91,9 @@ export function SceneAudioBar({
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-[11px] uppercase tracking-[0.14em] text-purple-400/60">Som</span>
 
-      {enabled ? (
+      {remote ? (
+        <span className="text-xs text-purple-300/60">toca na tela de jogo, não aqui</span>
+      ) : enabled ? (
         <Button className="text-xs" onClick={onDisable} title="Silenciar só na sua tela">
           🔇 Silenciar aqui
         </Button>
@@ -98,7 +104,7 @@ export function SceneAudioBar({
       )}
 
       {plan.combatTakeover && <Badge tone="bad">⚔️ trilha de combate</Badge>}
-      {enabled && nowPlaying && problems.length === 0 && (
+      {(enabled || remote) && nowPlaying && problems.length === 0 && (
         <span className="text-xs text-purple-300/60">tocando: {nowPlaying}</span>
       )}
       {enabled &&
