@@ -12,6 +12,7 @@ import { ShopPanel } from '../components/ShopPanel'
 import { CharacterNotes } from '../components/CharacterNotes'
 import { Icon } from '../components/Icon'
 import { TableChat } from '../components/TableChat'
+import { PlayerGmCalls } from '../components/GmCalls'
 import { displayNameInRoom } from '../lib/chat'
 import type { IconName } from '../components/Icon'
 import { GmXpControls } from '../components/GmXp'
@@ -175,6 +176,7 @@ export function PlayerView({
       )}
 
       <div className="flex flex-col gap-4">
+        {!asGM && !compact && <PlayerGmCalls table={table} character={character} uid={uid} />}
         {/* Cabeçalho */}
         <Card className={`p-4 ${showOn('ficha')}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">

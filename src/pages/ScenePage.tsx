@@ -7,6 +7,7 @@ import { mergeTokens } from '../lib/hiddenTokens'
 import { StoryOverlay } from '../components/story/StoryOverlay'
 import { ScreenImageControl, ScreenImageOverlay, useScreenImage } from '../components/ScreenImage'
 import { TableChat } from '../components/TableChat'
+import { GmCallResolver, PlayerGmCalls } from '../components/GmCalls'
 import { CombatWindow, FloatingSheet, RequestsPopup } from '../components/sceneWindows'
 import { entryRef } from '../lib/combatEntry'
 import { defeatedEncounterIds, encounterIds, isEncounterToken, planSceneSwitch, sceneKeyOf } from '../lib/encounters'
@@ -1072,6 +1073,12 @@ export function ScenePage() {
           npcs={npcs}
           onClose={() => setSheetEntry(null)}
         />
+      )}
+      {isGM && <GmCallResolver tableId={tableId} />}
+      {!isGM && uid && myCharacter && (
+        <div className="fixed left-1/2 top-14 z-40 w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2">
+          <PlayerGmCalls table={table} character={myCharacter} uid={uid} />
+        </div>
       )}
       <TableChat
         tableId={tableId}

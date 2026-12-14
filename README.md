@@ -111,6 +111,16 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   Ocultar/Revelar), Combate, Som (escolhe as faixas, mas não toca nada ali), Testes, Dados, Cenas
   (troca de cena com os encontros e + Nova cena) e Imagem. "Adicionar peça" ali vai para a
   bandeja. Jogador que abrir o link vê só "Esta tela é só do Mestre".
+- 🔎 **O Mestre manda rolar** (aba "Mandar rolar" do painel e aba Testes do Controle): o Mestre
+  pede uma **Busca** ou um **Sabe ou não sabe** a um ou mais jogadores; o jogador só vê o título
+  e o botão "Rolar". A Dificuldade, os itens deixados no lugar e os textos ficam em
+  `chamadasMestre`, que o jogador não lê — o dado cai no aparelho do Mestre. A busca é Teste de
+  Atributo (3d6 + Mod + 1 da Habilidade que ajuda + itens) e a margem dá a faixa (≤ −4 falha,
+  −3..−1 quase nada, 0..2 sucesso, 3..5 bom, 6+ ótimo; 6-6-6 sobe uma faixa, 1-1-1 é falha). O
+  que se acha sai dos **Achados** (1d66) e dos **Tesouros** do manual, mais moedas (que vão
+  direto para a bolsa); o jogador escolhe com quem fica cada item entre os personagens à vista
+  no mapa. O "sabe ou não sabe" vai na sorte (oráculo: 1-3 em 1d6) ou por teste com habilidades
+  (tem todas +2, parte +1, nenhuma −2). Os números ficam em `src/lib/gmCalls.ts`.
 - 🐺 **Ficha da criatura mais jogável**: condições de status também nas criaturas (aparecem na
   peça e no combate) e ataque **secreto** — o dado vai só para o Mestre, o efeito no alvo vale.
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha

@@ -6,6 +6,7 @@ import { CombatTracker } from '../components/CombatTracker'
 import { DiceOverlay } from '../components/DiceOverlay'
 import { GroupXpAward } from '../components/GmXp'
 import { GMDiceRoller } from '../components/GMDiceRoller'
+import { GmCallResolver, GmCallsPanel } from '../components/GmCalls'
 import { AudioConsole } from '../components/AudioConsole'
 import { ItemForge } from '../components/ItemForge'
 import { LogFeed } from '../components/LogFeed'
@@ -22,7 +23,7 @@ import type { Character, GameTable, NPC } from '../types'
 import { CharacterCreate } from './CharacterCreate'
 import { PlayerView } from './PlayerView'
 
-type Tab = 'mesa' | 'personagens' | 'npcs' | 'combate' | 'itens' | 'tabelas' | 'config'
+type Tab = 'mesa' | 'testes' | 'personagens' | 'npcs' | 'combate' | 'itens' | 'tabelas' | 'config'
 
 export function GMDashboard({ table }: { table: GameTable }) {
   const [characters, setCharacters] = useState<Character[]>([])
@@ -83,6 +84,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
     <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 pb-16">
       <DiceOverlay tableId={table.id} isGM />
       <TableChat tableId={table.id} uid={table.gmUid} isGM name="Mestre" place="bottom-4 right-4" />
+      <GmCallResolver tableId={table.id} />
 
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
@@ -119,6 +121,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
         {(
           [
             ['mesa', `Mesa${pendingCount > 0 ? ` (${pendingCount}!)` : ''}`],
+            ['testes', 'Mandar rolar'],
             ['personagens', `Personagens (${players.length})`],
             ['npcs', `NPCs (${gmCharacters.length + npcs.length})`],
             ['combate', 'Combate'],
@@ -137,6 +140,8 @@ export function GMDashboard({ table }: { table: GameTable }) {
           </TabButton>
         ))}
       </div>
+
+      {tab === 'testes' && <GmCallsPanel table={table} characters={characters} />}
 
       {tab === 'mesa' && (
         <div className="grid gap-4 lg:grid-cols-2">

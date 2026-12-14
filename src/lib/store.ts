@@ -11,6 +11,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -37,6 +38,7 @@ import type {
 } from '../types'
 import { CHAT_MAX_CHARS } from '../types'
 import { folderToSave, pathAfterMove } from './folders'
+import type { CallResult, CallStatus, GmCall, GmCallSecret } from './gmCalls'
 import { splitTokens } from './hiddenTokens'
 import { newId, newTableCode } from './id'
 
@@ -579,6 +581,109 @@ export function listenChat(tableId: string, cb: (msgs: ChatMessage[]) => void, m
   )
 }
 
+// ---------- "O Mestre manda rolar" (ver lib/gmCalls) ----------
+//
+// Duas coleções: `chamadas`, que o dono e o Mestre leem, e `chamadasMestre`,
+// só do Mestre, com a Dificuldade e tudo o que estragaria a surpresa.
+
+const callsCol = (tableId: string) => collection(requireDb(), 'tables', tableId, 'chamadas')
+const callSecretsCol = (tableId: string) => collection(requireDb(), 'tables', tableId, 'chamadasMestre')
+
+export async function createGmCall(
+  tableId: string,
+  call: Omit<GmCall, 'id' | 'tableId' | 'status' | 'criadaEm'>,
+  secret: Omit<GmCallSecret, 'id'>,
+) {
+  const id = newId()
+  const batch = writeBatch(requireDb())
+  batch.set(doc(callsCol(tableId), id), stripUndefined({ ...call, id, tableId, status: 'aguardando', criadaEm: Date.now() }))
+  batch.set(doc(callSecretsCol(tableId), id), stripUndefined({ ...secret, id }))
+  await batch.commit()
+  return id
+}
+
+export async function deleteGmCall(tableId: string, id: string) {
+  const batch = writeBatch(requireDb())
+  batch.delete(doc(callsCol(tableId), id))
+  batch.delete(doc(callSecretsCol(tableId), id))
+  await batch.commit()
+}
+
+export async function cancelGmCall(tableId: string, id: string) {
+  await updateDoc(doc(callsCol(tableId), id), { status: 'cancelada' })
+}
+
+/** Mestre: as últimas 60 chamadas da mesa. */
+export function listenGmCalls(tableId: string, cb: (calls: GmCall[]) => void) {
+  return onSnapshot(
+    query(callsCol(tableId), orderBy('criadaEm', 'desc'), limit(60)),
+    (snap) => cb(snap.docs.map((d) => d.data() as GmCall)),
+    (err) => console.error('Erro ao observar os testes pedidos', err),
+  )
+}
+
+/** Jogador: só as dele (a regra não deixa ler as dos outros). */
+export function listenMyGmCalls(tableId: string, uid: string, cb: (calls: GmCall[]) => void) {
+  return onSnapshot(
+    query(callsCol(tableId), where('ownerUid', '==', uid)),
+    (snap) => cb(snap.docs.map((d) => d.data() as GmCall).sort((a, b) => b.criadaEm - a.criadaEm)),
+    (err) => console.error('Erro ao observar os testes pedidos', err),
+  )
+}
+
+export function listenGmCallSecrets(tableId: string, cb: (secrets: GmCallSecret[]) => void) {
+  return onSnapshot(
+    callSecretsCol(tableId),
+    (snap) => cb(snap.docs.map((d) => d.data() as GmCallSecret)),
+    (err) => console.error('Erro ao observar os segredos dos testes', err),
+  )
+}
+
+/** O jogador apertou "Rolar". */
+export async function askToRollGmCall(tableId: string, id: string) {
+  await updateDoc(doc(callsCol(tableId), id), { status: 'rolando', pedidaEm: Date.now() })
+}
+
+/** O jogador disse com quem fica cada item achado. */
+export async function chooseGmCallDestinations(tableId: string, id: string, destinos: Record<string, string>) {
+  await updateDoc(doc(callsCol(tableId), id), { status: 'distribuindo', destinos })
+}
+
+/**
+ * O aparelho do Mestre rola e resolve. Transação: se o Mestre tiver duas abas
+ * abertas, só uma rola. Devolve null se outra já resolveu ou se foi cancelada.
+ */
+export async function resolveGmCall(
+  tableId: string,
+  id: string,
+  compute: (call: GmCall, secret: GmCallSecret) => CallResult,
+  statusAfter: (r: CallResult) => CallStatus,
+): Promise<{ call: GmCall; result: CallResult } | null> {
+  return runTransaction(requireDb(), async (tx) => {
+    const ref = doc(callsCol(tableId), id)
+    const snap = await tx.get(ref)
+    if (!snap.exists()) return null
+    const call = snap.data() as GmCall
+    if (call.status !== 'rolando') return null
+    const sec = await tx.get(doc(callSecretsCol(tableId), id))
+    const secret = (sec.exists() ? sec.data() : { id, dificuldade: 13 }) as GmCallSecret
+    const result = compute(call, secret)
+    tx.update(ref, stripUndefined({ status: statusAfter(result), resultado: result, resolvidaEm: Date.now() }))
+    return { call, result }
+  })
+}
+
+/** O aparelho do Mestre pega a entrega para si (uma vez só) antes de mexer nas fichas. */
+export async function claimGmCallDelivery(tableId: string, id: string, entregues: { nome: string; para: string }[]) {
+  return runTransaction(requireDb(), async (tx) => {
+    const ref = doc(callsCol(tableId), id)
+    const snap = await tx.get(ref)
+    if (!snap.exists() || (snap.data() as GmCall).status !== 'distribuindo') return false
+    tx.update(ref, { status: 'concluida', entregues })
+    return true
+  })
+}
+
 // ---------- Imagem na tela ----------
 
 /** Mora em `scene/*`: todos leem, só o Mestre escreve (regra da cena). */
@@ -736,6 +841,8 @@ const TABLE_SUBCOLLECTIONS = [
   'pings',
   'audioTracks',
   'chat',
+  'chamadas',
+  'chamadasMestre',
 ]
 
 /**

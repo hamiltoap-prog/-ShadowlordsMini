@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { CombatTracker } from '../components/CombatTracker'
 import { ConditionsBadges } from '../components/ConditionsBadges'
 import { GMDiceRoller } from '../components/GMDiceRoller'
+import { GmCallResolver, GmCallsPanel } from '../components/GmCalls'
 import { Portrait } from '../components/Portrait'
 import { SceneAudioBar } from '../components/SceneAudioBar'
 import { ScreenImageControl, useScreenImage } from '../components/ScreenImage'
@@ -155,15 +156,7 @@ function GmControl({ table, uid }: { table: GameTable; uid: string }) {
               />
             </Card>
           )}
-          {tab === 'testes' && (
-            <Card className="p-3 text-sm text-purple-200">
-              <SectionTitle>Testes chamados pelo Mestre</SectionTitle>
-              <p className="mt-2 text-purple-300/70">
-                Aqui vão entrar os testes que o Mestre manda rolar (busca, “sabe ou não sabe”), com os segredos guardados só
-                para o Mestre. Esta parte depende das regras do manual e ainda não foi montada.
-              </p>
-            </Card>
-          )}
+          {tab === 'testes' && <GmCallsPanel table={table} characters={characters} />}
           {tab === 'dados' && <GMDiceRoller table={table} />}
           {tab === 'cenas' && (
             <ScenesTab tableId={tableId} scene={scene ?? sceneRef.current} library={library} onSwitch={switchScene} />
@@ -184,6 +177,7 @@ function GmControl({ table, uid }: { table: GameTable; uid: string }) {
       )}
 
       <RequestsPopup table={table} characters={characters} />
+      <GmCallResolver tableId={table.id} />
       {sheet && (
         <FloatingSheet
           table={table}

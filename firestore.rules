@@ -173,6 +173,31 @@ service cloud.firestore {
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isGM(tableId) || isSuperAdmin());
       }
 
+      // "O Mestre manda rolar" (busca e sabe-ou-não-sabe). O jogador só lê as
+      // chamadas dele e só pode: apertar Rolar (aguardando → rolando) e, numa
+      // busca resolvida, dizer com quem fica cada item (→ distribuindo). Quem
+      // rola e entrega é o aparelho do Mestre.
+      match /chamadas/{callId} {
+        allow read: if signedIn() && (isGM(tableId) || isSuperAdmin() || resource.data.ownerUid == request.auth.uid);
+        allow create, delete: if isGM(tableId);
+        allow delete: if isSuperAdmin();
+        allow update: if isGM(tableId) || (
+          signedIn() && resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'pedidaEm', 'destinos']) &&
+          (
+            (resource.data.status == 'aguardando' && request.resource.data.status == 'rolando') ||
+            (resource.data.tipo == 'busca' && resource.data.status == 'resolvida' && request.resource.data.status == 'distribuindo')
+          )
+        );
+      }
+
+      // Segredos das chamadas (Dificuldade, itens deixados, informação,
+      // textos): só o Mestre.
+      match /chamadasMestre/{callId} {
+        allow read, write: if isGM(tableId);
+        allow read, delete: if isSuperAdmin();
+      }
+
       // Biblioteca de mapas e tokens salvos pelo Mestre: só ele usa.
       match /sceneLibrary/{itemId} {
         allow read, write: if isGM(tableId);
