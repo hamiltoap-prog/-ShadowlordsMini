@@ -34,6 +34,7 @@ import type {
   StoryShow,
 } from '../types'
 import { folderToSave, pathAfterMove } from './folders'
+import { splitTokens } from './hiddenTokens'
 import { newId, newTableCode } from './id'
 
 function requireDb() {
@@ -373,8 +374,61 @@ export function sceneDoc(tableId: string) {
   return doc(requireDb(), 'tables', tableId, 'scene', 'current')
 }
 
-export async function saveScene(tableId: string, scene: Scene) {
-  await setDoc(sceneDoc(tableId), stripUndefined({ ...scene, updatedAt: Date.now() }))
+/** As peças secretas (ocultas e da bandeja): só o Mestre lê. Ver lib/hiddenTokens. */
+export function sceneSecretDoc(tableId: string) {
+  return doc(requireDb(), 'tables', tableId, 'scene', 'ocultas')
+}
+
+/**
+ * A última lista de peças secretas gravada (ou recebida) por mesa. Arrastar
+ * uma peça visível não muda as secretas: sem isto, cada arraste regravaria o
+ * documento das ocultas à toa.
+ */
+const lastSecretJson = new Map<string, string>()
+
+/**
+ * Como gravar as peças:
+ *  - 'gm': o Mestre, com a lista inteira — separa as secretas para `ocultas`;
+ *  - 'gm-visible': o Mestre antes de as secretas chegarem do banco — mexe só
+ *    na cena, para não apagar as ocultas gravando uma lista vazia por cima;
+ *  - 'player': o jogador, que só conhece as visíveis.
+ * Nos dois últimos a lista vai para a cena exatamente como veio.
+ */
+export type TokenWriteMode = 'gm' | 'gm-visible' | 'player'
+
+function secretPart(tableId: string, tokens: readonly SceneToken[], mode: TokenWriteMode) {
+  // Fora do modo 'gm' a lista vai como veio: o jogador só conhece o que está
+  // na cena, e o Mestre ainda sem as ocultas não pode tirar nada de lá (uma
+  // peça antiga da bandeja que ainda mora na cena sumiria sem ir para lugar
+  // nenhum).
+  if (mode !== 'gm') return { visible: [...tokens], secretChanged: null }
+  const { visible, secret } = splitTokens(tokens)
+  const json = JSON.stringify(secret.map((t) => stripUndefined(t)))
+  if (lastSecretJson.get(tableId) === json) return { visible, secretChanged: null }
+  lastSecretJson.set(tableId, json)
+  return { visible, secretChanged: secret }
+}
+
+/** Se a gravação falhar, esquece a lista guardada: a próxima regrava as secretas. */
+async function commitScene(tableId: string, batch: ReturnType<typeof writeBatch>) {
+  try {
+    await batch.commit()
+  } catch (err) {
+    lastSecretJson.delete(tableId)
+    throw err
+  }
+}
+
+/**
+ * Grava a cena. As peças secretas vão para `ocultas` NO MESMO LOTE: revelar
+ * uma peça tira de um documento e põe no outro de uma vez, sem ela piscar.
+ */
+export async function saveScene(tableId: string, scene: Scene, mode: TokenWriteMode = 'gm') {
+  const { visible, secretChanged } = secretPart(tableId, scene.tokens, mode)
+  const batch = writeBatch(requireDb())
+  batch.set(sceneDoc(tableId), stripUndefined({ ...scene, tokens: visible, updatedAt: Date.now() }))
+  if (secretChanged) batch.set(sceneSecretDoc(tableId), { tokens: secretChanged.map((t) => stripUndefined(t)), updatedAt: Date.now() })
+  await commitScene(tableId, batch)
 }
 
 /**
@@ -383,8 +437,26 @@ export async function saveScene(tableId: string, scene: Scene) {
  * cena inteira a cada peça solta desfazia o que tivesse mudado por outro lado
  * no meio tempo — a peça que um jogador acabou de mover, por exemplo.
  */
-export async function saveSceneTokens(tableId: string, tokens: SceneToken[]) {
-  await updateDoc(sceneDoc(tableId), { tokens: tokens.map((t) => stripUndefined(t)), updatedAt: Date.now() })
+export async function saveSceneTokens(tableId: string, tokens: SceneToken[], mode: TokenWriteMode = 'gm') {
+  const { visible, secretChanged } = secretPart(tableId, tokens, mode)
+  const batch = writeBatch(requireDb())
+  batch.update(sceneDoc(tableId), { tokens: visible.map((t) => stripUndefined(t)), updatedAt: Date.now() })
+  if (secretChanged) batch.set(sceneSecretDoc(tableId), { tokens: secretChanged.map((t) => stripUndefined(t)), updatedAt: Date.now() })
+  await commitScene(tableId, batch)
+}
+
+/** As peças secretas, ao vivo (só o Mestre consegue escutar). */
+export function listenSceneSecret(tableId: string, cb: (tokens: SceneToken[]) => void) {
+  return onSnapshot(
+    sceneSecretDoc(tableId),
+    (snap) => {
+      const tokens = snap.exists() ? ((snap.data().tokens ?? []) as SceneToken[]) : []
+      // O que veio do banco é o que está gravado: a próxima gravação compara com isto.
+      lastSecretJson.set(tableId, JSON.stringify(tokens.map((t) => stripUndefined(t))))
+      cb(tokens)
+    },
+    (err) => console.error('Erro ao observar as peças ocultas', err),
+  )
 }
 
 // ---------- Mesa de som ----------

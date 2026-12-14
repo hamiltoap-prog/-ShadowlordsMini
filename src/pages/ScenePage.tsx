@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { AudioChannel } from '../components/TableAudio'
 import type { AudioChannelHandle, AudioStatus } from '../components/TableAudio'
 import { DiceOverlay } from '../components/DiceOverlay'
+import { mergeTokens } from '../lib/hiddenTokens'
 import { StoryOverlay } from '../components/story/StoryOverlay'
 import { SceneAudioBar } from '../components/SceneAudioBar'
 import { SurvivalControls } from '../components/SurvivalControls'
@@ -44,12 +45,14 @@ import {
   listenCharacters,
   listenNPCs,
   listenScene,
+  listenSceneSecret,
   listenAudioTracks,
   listenSceneLibrary,
   listenScenePings,
   listenTable,
   saveScene,
   saveSceneTokens,
+  type TokenWriteMode,
   updateCharacter,
   updateTable,
 } from '../lib/store'
@@ -194,6 +197,10 @@ export function ScenePage() {
   // a ele acesso ao estado atual sem precisar reanexá-lo o tempo todo.
   const mapEditRef = useRef(false)
   const sceneRef = useRef<Scene>(EMPTY_SCENE)
+  /** A última versão de cada documento da cena (`undefined` = ainda não chegou). */
+  const visibleSceneRef = useRef<Scene | null | undefined>(undefined)
+  const secretTokensRef = useRef<SceneToken[] | null>(null)
+  const isGMRef = useRef(false)
   const persistRef = useRef<(next: Scene) => void>(() => {})
   const paintAtRef = useRef<(x: number, y: number) => void>(() => {})
   const adjustMapRef = useRef<(patch: Partial<SceneMap>) => void>(() => {})
@@ -247,27 +254,60 @@ export function ScenePage() {
     return listenTable(tableId, setTable)
   }, [tableId, uid])
 
+  /**
+   * A cena chega em dois documentos: `current` (o que todos veem) e, só para o
+   * Mestre, `ocultas` (peças ocultas e da bandeja — ver lib/hiddenTokens).
+   * Cada escuta guarda a sua parte e a tela junta as duas.
+   */
+  const applyIncoming = useCallback(() => {
+    const raw = visibleSceneRef.current
+    if (raw === undefined) return
+    const base = normalizeScene(raw)
+    const secret = secretTokensRef.current
+    const s = base && secret ? { ...base, tokens: mergeTokens(base.tokens, secret) } : base
+    const dragging = dragIdRef.current
+    if (dragging && s) {
+      // Durante um arraste, a peça na mão continua onde o cursor está; todo
+      // o resto (a peça que um jogador moveu, a névoa, a luz) entra normal.
+      // Descartar a atualização inteira, como antes, fazia o próximo
+      // salvamento desfazer o que os outros tinham acabado de mudar.
+      setSceneState((prev) => {
+        const held = prev?.tokens.find((t) => t.id === dragging)
+        return { ...s, tokens: s.tokens.map((t) => (t.id === dragging && held ? { ...t, x: held.x, y: held.y } : t)) }
+      })
+      return
+    }
+    setSceneState(s)
+  }, [])
+
   useEffect(() => {
     if (!firebaseConfigured || !uid) return
     return listenScene(tableId, (raw) => {
-      const s = normalizeScene(raw)
-      const dragging = dragIdRef.current
-      if (dragging && s) {
-        // Durante um arraste, a peça na mão continua onde o cursor está; todo
-        // o resto (a peça que um jogador moveu, a névoa, a luz) entra normal.
-        // Descartar a atualização inteira, como antes, fazia o próximo
-        // salvamento desfazer o que os outros tinham acabado de mudar.
-        setSceneState((prev) => {
-          const held = prev?.tokens.find((t) => t.id === dragging)
-          return { ...s, tokens: s.tokens.map((t) => (t.id === dragging && held ? { ...t, x: held.x, y: held.y } : t)) }
-        })
-        return
-      }
-      setSceneState(s)
+      visibleSceneRef.current = raw
+      applyIncoming()
     })
-  }, [tableId, uid])
+  }, [tableId, uid, applyIncoming])
 
   const isGM = Boolean(uid && table && table.gmUid === uid)
+
+  useEffect(() => {
+    isGMRef.current = isGM
+    if (!firebaseConfigured || !isGM) return
+    const stop = listenSceneSecret(tableId, (tokens) => {
+      secretTokensRef.current = tokens
+      applyIncoming()
+    })
+    return () => {
+      stop()
+      secretTokensRef.current = null
+    }
+  }, [tableId, isGM, applyIncoming])
+
+  /** Como as peças vão para o banco (ver `TokenWriteMode`). */
+  function writeMode(): TokenWriteMode {
+    if (!isGMRef.current) return 'player'
+    return secretTokensRef.current ? 'gm' : 'gm-visible'
+  }
 
   useEffect(() => {
     if (!firebaseConfigured || !isGM) return
@@ -337,7 +377,7 @@ export function ScenePage() {
     (next: Scene) => {
       sceneRef.current = next
       setSceneState(next)
-      void saveScene(tableId, next).catch((err) => console.error('Erro ao salvar a cena', err))
+      void saveScene(tableId, next, writeMode()).catch((err) => console.error('Erro ao salvar a cena', err))
     },
     [tableId],
   )
@@ -348,7 +388,7 @@ export function ScenePage() {
     (tokens: SceneToken[]) => {
       sceneRef.current = { ...sceneRef.current, tokens }
       setSceneState((prev) => ({ ...(prev ?? EMPTY_SCENE), tokens }))
-      void saveSceneTokens(tableId, tokens).catch((err) => console.error('Erro ao mover a peça', err))
+      void saveSceneTokens(tableId, tokens, writeMode()).catch((err) => console.error('Erro ao mover a peça', err))
     },
     [tableId],
   )
@@ -1222,7 +1262,7 @@ export function ScenePage() {
                     token={t}
                     width={tokenWidth(t, columns)}
                     activeTurn={isActiveTurn(t)}
-                    hiddenFromPlayers={isGM && hiddenInTheDark(t)}
+                    hiddenFromPlayers={isGM && (t.hidden === true || hiddenInTheDark(t))}
                     characters={characters}
                     npcs={npcs}
                     draggable={canDrag(t)}
@@ -1409,7 +1449,7 @@ function SceneTokenView({
         width: `${width * 100}%`,
         aspectRatio: '1 / 1',
       }}
-      title={`${label} (${SCENE_TOKEN_LABELS[t.kind]})${activeTurn ? ' — é a vez dele!' : ''}${hiddenFromPlayers ? ' — escondido dos jogadores (escuridão ou névoa)' : ''}${status?.tier === 'hurt' ? ' — avariado' : status?.tier === 'critical' ? ' — crítico' : ''}${status?.conditions.length ? ` · ${status.conditions.join(', ')}` : ''}`}
+      title={`${label} (${SCENE_TOKEN_LABELS[t.kind]})${activeTurn ? ' — é a vez dele!' : ''}${t.hidden ? ' — oculta: só você vê' : hiddenFromPlayers ? ' — escondido dos jogadores (escuridão ou névoa)' : ''}${status?.tier === 'hurt' ? ' — avariado' : status?.tier === 'critical' ? ' — crítico' : ''}${status?.conditions.length ? ` · ${status.conditions.join(', ')}` : ''}`}
     >
       {/* Pulso saindo da peça, para achar de quem é a vez num mapa cheio. O nome
           continua só no hover, como nas outras peças. */}
@@ -1418,7 +1458,7 @@ function SceneTokenView({
       )}
       {hiddenFromPlayers && (
         <span
-          title="Escondido dos jogadores — escuridão ou névoa de guerra"
+          title={t.hidden ? 'Oculta — os jogadores nem recebem esta peça' : 'Escondido dos jogadores — escuridão ou névoa de guerra'}
           className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-slate-900/60 bg-slate-100 text-slate-900 shadow"
         >
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">

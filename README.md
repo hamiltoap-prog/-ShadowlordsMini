@@ -20,7 +20,10 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   **Peças**, **Biblioteca** e **Som** — que abrem acima do mapa e fecham quando ele termina.
   Chefes ganham um ícone maior, com emblema e brilho. Uma **tela de espera** cobre tudo enquanto
   o Mestre prepara a cena, e uma **bandeja de criaturas preparadas** deixa surpresas escondidas
-  até serem colocadas no mapa. Peça nova nasce numa casa livre, em vez de empilhar no centro
+  até serem colocadas no mapa. Uma peça já no mapa também pode ser **ocultada** (e revelada
+  depois) pelo painel Peças. Peças ocultas e as da bandeja ficam num documento separado
+  (`scene/ocultas`) que a regra do Firestore só deixa o Mestre ler — nem pelo console do
+  navegador o jogador consegue espiar. Peça nova nasce numa casa livre, em vez de empilhar no centro
 - 📚 **Biblioteca de cenas inteiras**: guardar uma cena guarda tudo — mapa, enquadramento,
   grade, luz, névoa, peças e o som que estava tocando. Monte o encontro antes da sessão e abra
   na hora; a cena aberta pode ser **gravada por cima** ("Atualizar") ou guardada como nova, e

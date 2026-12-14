@@ -522,6 +522,9 @@ export interface SceneToken {
   refId?: string
   /** Falso = "preparado" na bandeja do Mestre, ainda fora do mapa visível. */
   onBoard?: boolean
+  /** Oculta: está no mapa, mas só o Mestre vê. Peças ocultas e as da bandeja
+   *  moram em `scene/ocultas`, que os jogadores não conseguem ler. */
+  hidden?: boolean
 }
 
 export type TimeOfDay = 'day' | 'night'

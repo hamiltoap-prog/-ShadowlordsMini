@@ -135,10 +135,13 @@ service cloud.firestore {
       // nada de mapa, névoa, luz ou revelação da cena. Quem decide se isso vale
       // é o Mestre, e o interruptor é dele; o cliente ainda só deixa arrastar a
       // peça do próprio personagem.
+      // `scene/ocultas` guarda as peças ocultas e as da bandeja: só o Mestre
+      // lê. Esconder só na tela não bastava — o jogador recebia o documento
+      // inteiro e podia ver tudo pelo console do navegador.
       match /scene/{sceneId} {
-        allow read: if signedIn();
+        allow read: if signedIn() && (sceneId != 'ocultas' || isGM(tableId) || isSuperAdmin());
         allow write: if isGM(tableId);
-        allow update: if signedIn() &&
+        allow update: if signedIn() && sceneId == 'current' &&
           tableData(tableId).playersMoveTokens == true &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tokens', 'updatedAt']);
         allow delete: if isGM(tableId) || isSuperAdmin();

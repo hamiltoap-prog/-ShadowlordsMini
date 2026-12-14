@@ -540,8 +540,23 @@ export function PiecesPanel({
             </Button>
           </div>
           {onBoard.map((t) => (
-            <div key={t.id} className="flex flex-wrap items-center gap-2">
-              <span className="w-32 truncate">{t.label}</span>
+            <div key={t.id} className="flex flex-wrap items-center gap-2" data-piece-row={t.label}>
+              <span className={`w-32 truncate ${t.hidden ? 'italic text-purple-400/70' : ''}`}>
+                {t.hidden && <span title="Oculta: só você vê">◌ </span>}
+                {t.label}
+              </span>
+              <button
+                className={t.hidden ? 'text-[color:var(--gold)] hover:text-[color:var(--gold-bright)]' : 'text-purple-300 hover:text-purple-100'}
+                title={
+                  t.hidden
+                    ? 'Revela para os jogadores — a peça aparece no mapa deles'
+                    : 'Oculta dos jogadores — a peça some da tela deles (e nem chega ao navegador deles)'
+                }
+                onClick={() => onUpdateToken(t.id, { hidden: t.hidden ? undefined : true })}
+                data-toggle-hidden=""
+              >
+                {t.hidden ? 'revelar' : 'ocultar'}
+              </button>
               <KindSelect value={t.kind} onChange={(k) => onUpdateToken(t.id, { kind: k })} />
               <label className="flex items-center gap-1" title="Tamanho em quadrados da grade">
                 quadrados
