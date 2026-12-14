@@ -5,6 +5,10 @@ import type { AudioChannelHandle, AudioStatus } from '../components/TableAudio'
 import { DiceOverlay } from '../components/DiceOverlay'
 import { mergeTokens } from '../lib/hiddenTokens'
 import { StoryOverlay } from '../components/story/StoryOverlay'
+import { ScreenImageControl, ScreenImageOverlay, useScreenImage } from '../components/ScreenImage'
+import { TableChat } from '../components/TableChat'
+import { displayNameInRoom } from '../lib/chat'
+import { getNickname } from '../lib/localMemory'
 import { SceneAudioBar } from '../components/SceneAudioBar'
 import { SurvivalControls } from '../components/SurvivalControls'
 import { SurvivalHud } from '../components/SurvivalHud'
@@ -84,7 +88,7 @@ const STAR_POSITIONS = [
 const EMPTY_SCENE: Scene = { backgroundUrl: '', tokens: [], revealed: false, updatedAt: 0 }
 
 type Tool = 'mover' | 'marcar' | 'regua' | 'mapa' | 'revelar' | 'esconder'
-type Panel = 'mapa' | 'pecas' | 'biblioteca' | 'som'
+type Panel = 'mapa' | 'pecas' | 'biblioteca' | 'som' | 'imagem'
 interface Point {
   x: number
   y: number
@@ -227,6 +231,7 @@ export function ScenePage() {
       ? table.combatOrder[table.combatTurnIndex % table.combatOrder.length]
       : undefined
   const myCharacter = characters.find((c) => c.ownerUid === uid)
+  const screenImage = useScreenImage(tableId, Boolean(firebaseConfigured && uid))
   /**
    * A névoa como aparece agora: a malha guardada levada do enquadramento em que
    * foi pintada até o de agora (o terreno se move, a névoa vai junto) e na
@@ -539,7 +544,7 @@ export function ScenePage() {
   }
 
   function ping(at: Point) {
-    const label = isGM ? 'Mestre' : (myCharacter?.name ?? 'Jogador')
+    const label = displayNameInRoom(isGM, myCharacter?.name)
     void addScenePing(tableId, { ...at, label }).catch((err) => console.error('Erro ao marcar o mapa', err))
   }
 
@@ -910,6 +915,14 @@ export function ScenePage() {
           a tela de jogo de todos — mesmo a tela de espera. As notas vêm da
           biblioteca, que só o Mestre lê. */}
       <StoryOverlay tableId={tableId} isGM={isGM} library={library} enabled={Boolean(firebaseConfigured && uid)} />
+      <ScreenImageOverlay image={screenImage} tableId={tableId} isGM={isGM} />
+      <TableChat
+        tableId={tableId}
+        uid={uid}
+        isGM={isGM}
+        name={displayNameInRoom(isGM, myCharacter?.name, getNickname(tableId))}
+        place="bottom-14 right-3"
+      />
 
       {/* Os canais em si não desenham nada — só tocam. Ficam fora da tela de
           espera para o som começar junto com a cena. */}
@@ -1044,6 +1057,7 @@ export function ScenePage() {
                   ['pecas', `Peças${stagedTokens.length ? ` (${stagedTokens.length} na bandeja)` : ''}`],
                   ['biblioteca', 'Biblioteca'],
                   ['som', 'Som'],
+                  ['imagem', screenImage ? 'Imagem (no ar)' : 'Imagem'],
                 ] as [Panel, string][]
               ).map(([key, label]) => (
                 <TabButton key={key} data-panel={key} active={panel === key} onClick={() => setPanel(panel === key ? null : key)}>
@@ -1096,6 +1110,7 @@ export function ScenePage() {
           {panel === 'biblioteca' && (
             <LibraryPanel tableId={tableId} scene={scene} library={library} onOpen={persist} onAddToken={addToken} />
           )}
+          {panel === 'imagem' && <ScreenImageControl tableId={tableId} current={screenImage} />}
           {panel === 'som' && (
             <div className="flex flex-col gap-2">
               <SceneAudioBar

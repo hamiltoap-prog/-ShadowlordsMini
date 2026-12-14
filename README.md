@@ -79,6 +79,13 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   som sai só na tela de jogo, e cada pessoa libera o áudio uma vez (regra de reprodução
   automática do navegador — um clique só, no botão "Ligar o som"). Cada faixa tem um **▶ testar**
   na Mesa de Som, e uma falha aparece escrita na tela em vez de virar silêncio
+- 💬 **Chat da mesa escondido**: um botão com contador de mensagens novas abre a gaveta, na
+  tela de jogo, na ficha e no painel do Mestre. Últimas 80 mensagens, até 500 caracteres; cada
+  um apaga as suas e o Mestre apaga qualquer uma. O Mestre sempre aparece como **"Mestre"**.
+- 🖼️ **Imagem na tela**: o Mestre escolhe, cola (Ctrl+V), arrasta ou dá o link de uma imagem
+  e ela abre em tela cheia para todos, com legenda. A imagem é reduzida no navegador até caber
+  no banco (sem Firebase Storage). Cada um fecha na própria tela; "Fechar para todos" tira do ar.
+- 📱 **Ficha no celular em abas** (Ficha, Ações, Itens, Diário, Registro) numa barra fixa embaixo.
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha
 - 🖼️ **Arte oficial das criaturas**: as 42 ilustrações do Bestiário vêm junto. Adicionou do
   Bestiário, a criatura já chega com a sua — na ficha, na peça do mapa e na lista de referência,

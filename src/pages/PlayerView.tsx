@@ -11,6 +11,8 @@ import { PortraitEditor } from '../components/PortraitEditor'
 import { ShopPanel } from '../components/ShopPanel'
 import { CharacterNotes } from '../components/CharacterNotes'
 import { Icon } from '../components/Icon'
+import { TableChat } from '../components/TableChat'
+import { displayNameInRoom } from '../lib/chat'
 import type { IconName } from '../components/Icon'
 import { GmXpControls } from '../components/GmXp'
 import { XpPanel } from '../components/XpPanel'
@@ -158,6 +160,15 @@ export function PlayerView({
       } lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start`}
     >
       {!asGM && <DiceOverlay tableId={table.id} isGM={false} />}
+      {!asGM && (
+        <TableChat
+          tableId={table.id}
+          uid={uid}
+          isGM={false}
+          name={displayNameInRoom(false, character.name, character.playerNickname)}
+          place="right-4 bottom-4 max-sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
+        />
+      )}
 
       <div className="flex flex-col gap-4">
         {/* Cabeçalho */}

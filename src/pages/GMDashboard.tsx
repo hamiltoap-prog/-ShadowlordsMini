@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TableChat } from '../components/TableChat'
 import { Link } from 'react-router-dom'
 import { ApprovalPanel } from '../components/ApprovalPanel'
 import { CombatTracker } from '../components/CombatTracker'
@@ -81,6 +82,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 pb-16">
       <DiceOverlay tableId={table.id} isGM />
+      <TableChat tableId={table.id} uid={table.gmUid} isGM name="Mestre" place="bottom-4 right-4" />
 
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>

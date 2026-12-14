@@ -21,6 +21,7 @@ import type {
   AudioTrack,
   Character,
   CharacterNote,
+  ChatMessage,
   CustomItem,
   GameTable,
   LogEntry,
@@ -31,8 +32,10 @@ import type {
   SceneLibraryItem,
   ScenePing,
   SceneToken,
+  ScreenImage,
   StoryShow,
 } from '../types'
+import { CHAT_MAX_CHARS } from '../types'
 import { folderToSave, pathAfterMove } from './folders'
 import { splitTokens } from './hiddenTokens'
 import { newId, newTableCode } from './id'
@@ -528,6 +531,52 @@ export async function cleanOldPings(tableId: string, olderThanMs = 60_000) {
   )
 }
 
+// ---------- Chat da mesa ----------
+
+const chatCol = (tableId: string) => collection(requireDb(), 'tables', tableId, 'chat')
+
+export async function sendChatMessage(tableId: string, msg: Omit<ChatMessage, 'id' | 'em'>) {
+  const texto = msg.texto.trim().slice(0, CHAT_MAX_CHARS)
+  if (!texto) return
+  const id = newId()
+  await setDoc(doc(chatCol(tableId), id), { id, uid: msg.uid, nome: msg.nome, texto, em: Date.now() })
+}
+
+export async function deleteChatMessage(tableId: string, id: string) {
+  await deleteDoc(doc(chatCol(tableId), id))
+}
+
+/** Só as últimas 80 mensagens, da mais antiga para a mais nova. */
+export function listenChat(tableId: string, cb: (msgs: ChatMessage[]) => void, max = 80) {
+  return onSnapshot(
+    query(chatCol(tableId), orderBy('em', 'desc'), limit(max)),
+    (snap) => cb(snap.docs.map((d) => d.data() as ChatMessage).reverse()),
+    (err) => console.error('Erro ao observar o chat', err),
+  )
+}
+
+// ---------- Imagem na tela ----------
+
+/** Mora em `scene/*`: todos leem, só o Mestre escreve (regra da cena). */
+const screenImageDoc = (tableId: string) => doc(requireDb(), 'tables', tableId, 'scene', 'telao')
+
+export async function showScreenImage(tableId: string, image: Omit<ScreenImage, 'updatedAt'>) {
+  await setDoc(screenImageDoc(tableId), stripUndefined({ ...image, updatedAt: Date.now() }))
+}
+
+/** "Fechar para todos": apaga o documento. */
+export async function closeScreenImage(tableId: string) {
+  await deleteDoc(screenImageDoc(tableId))
+}
+
+export function listenScreenImage(tableId: string, cb: (image: ScreenImage | null) => void) {
+  return onSnapshot(
+    screenImageDoc(tableId),
+    (snap) => cb(snap.exists() ? (snap.data() as ScreenImage) : null),
+    (err) => console.error('Erro ao observar a imagem na tela', err),
+  )
+}
+
 export function listenScene(tableId: string, cb: (scene: Scene | null) => void) {
   return onSnapshot(
     sceneDoc(tableId),
@@ -662,6 +711,7 @@ const TABLE_SUBCOLLECTIONS = [
   'customItems',
   'pings',
   'audioTracks',
+  'chat',
 ]
 
 /**

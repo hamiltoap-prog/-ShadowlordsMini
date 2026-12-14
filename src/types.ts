@@ -583,6 +583,27 @@ export interface MapFrame {
   offsetY?: number
 }
 
+/** Mensagem do chat da mesa (`tables/{mesa}/chat/{id}`). */
+export interface ChatMessage {
+  id: string
+  uid: string
+  /** Quem escreveu, como aparece na conversa — o Mestre sempre sai "Mestre". */
+  nome: string
+  texto: string
+  em: number
+}
+
+/** Limite de uma mensagem do chat — vale no campo e na regra do banco. */
+export const CHAT_MAX_CHARS = 500
+
+/** Imagem que o Mestre mostra na tela de todos (`scene/telao`). */
+export interface ScreenImage {
+  /** Link da imagem ou a própria imagem reduzida, em `data:`. */
+  src: string
+  legenda?: string
+  updatedAt: number
+}
+
 /** Marcação rápida no mapa ("olhem aqui"), que some sozinha depois de alguns segundos. */
 export interface ScenePing {
   id: string

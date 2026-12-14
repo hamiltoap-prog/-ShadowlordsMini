@@ -156,6 +156,23 @@ service cloud.firestore {
         allow delete: if isGM(tableId) || isSuperAdmin();
       }
 
+      // Chat da mesa: todos leem; cada um escreve em seu próprio nome, até
+      // 500 caracteres; cada um apaga as suas e o Mestre apaga qualquer uma.
+      match /chat/{msgId} {
+        allow read: if signedIn();
+        allow create: if signedIn() &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.id == msgId &&
+          request.resource.data.texto is string &&
+          request.resource.data.texto.size() > 0 &&
+          request.resource.data.texto.size() <= 500 &&
+          request.resource.data.nome is string &&
+          request.resource.data.nome.size() <= 60 &&
+          (request.resource.data.nome != 'Mestre' || isGM(tableId)) &&
+          request.resource.data.em is number;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isGM(tableId) || isSuperAdmin());
+      }
+
       // Biblioteca de mapas e tokens salvos pelo Mestre: só ele usa.
       match /sceneLibrary/{itemId} {
         allow read, write: if isGM(tableId);
