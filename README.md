@@ -121,7 +121,19 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   direto para a bolsa); o jogador escolhe com quem fica cada item entre os personagens à vista
   no mapa. O "sabe ou não sabe" vai na sorte (oráculo: 1-3 em 1d6) ou por teste com habilidades
   (tem todas +2, parte +1, nenhuma −2). Os números ficam em `src/lib/gmCalls.ts`.
-- 🐺 **Ficha da criatura mais jogável**: condições de status também nas criaturas (aparecem na
+- ⚡ **Criação rápida de criatura** (aba NPCs): uma ou várias fichas num clique — do Bestiário
+  com a força **fraca** (Defesa −1, metade dos PV), **normal**, **forte** (Defesa +1, PV ×1,5,
+  dano +1) ou **alfa** (Defesa +2, PV ×2, dano +2), ou uma criatura nova pela ameaça (Menor,
+  Comum, Perigosa, Terrível, Lendária — números tirados da curva do Bestiário). Em grupo, os
+  nomes saem "Lobo", "Lobo 2", "Lobo 3".
+- 🎲 **Sorteio de encontros** (painel "Encontro" da tela de jogo): região genérica (floresta,
+  campo, região pedregosa, pântano, deserto, montanha, ruínas, estrada, terra amaldiçoada),
+  perigo máximo (pelos PV do Bestiário: fraco ≤ 9, médio ≤ 18, forte ≤ 36, mortal), chance
+  (padrão 50%) e tamanho do grupo. O bando vem **oculto, perto das peças dos jogadores**, com
+  um possível alfa e alguns fracos; "Revelar" mostra para todos e "Dispensar encontro" apaga
+  tudo. Regiões, pesos e bandos ficam em `src/lib/wildEncounters.ts`.
+- 🐺 **Ficha da criatura mais jogável**: **teste da criatura** (3d6 + bônus contra a
+  Dificuldade, também secreto), condições de status também nas criaturas (aparecem na
   peça e no combate) e ataque **secreto** — o dado vai só para o Mestre, o efeito no alvo vale.
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha
 - 🖼️ **Arte oficial das criaturas**: as 42 ilustrações do Bestiário vêm junto. Adicionou do

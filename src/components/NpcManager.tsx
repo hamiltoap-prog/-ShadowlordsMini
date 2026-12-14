@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BESTIARY, BESTIARY_CATEGORIES } from '../data/bestiary'
+import { QuickCreature } from './QuickCreature'
 import { creatureArtUrl, hasOfficialArt, resolveCreaturePortrait } from '../data/creatureArt'
 import { roll, roll3d6 } from '../lib/dice'
 import { newId } from '../lib/id'
@@ -166,6 +167,8 @@ export function NpcManager({
           </datalist>
         </label>
       </Card>
+
+      <QuickCreature tableId={table.id} folder={newFolder} />
 
       {creatingSpecial && (
         <SpecialCreatureForm
@@ -354,7 +357,26 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
   /** Rolagem secreta: o dado vai só para o Mestre (o efeito no alvo continua valendo). */
   const [secret, setSecret] = useState(false)
   const [showConditions, setShowConditions] = useState(false)
+  const [testDifficulty, setTestDifficulty] = useState(13)
   const record = secret ? addSecretRoll : addLogEntry
+
+  /** Teste da criatura (fugir, resistir a veneno, perceber): 3d6 + bônus vs Dificuldade. */
+  async function rollTest() {
+    const r = roll3d6()
+    const total = r.total + bonus
+    const success = total >= testDifficulty
+    await record(table.id, {
+      actorName: npc.name,
+      actorType: 'gm',
+      kind: 'attribute_test',
+      summary: `${npc.name} faz um teste: 3d6 [${r.rolls.join(', ')}]${bonus ? ` ${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}` : ''} = ${total} vs Dificuldade ${testDifficulty} → ${success ? 'Sucesso' : 'Fracasso'}`,
+      rolls: r.rolls,
+      total,
+      success,
+      dice: r.rolls,
+      diceLabel: `${npc.name} · Teste`,
+    })
+  }
 
   const target = characters.find((c) => c.id === targetId)
   const attack = npc.attacks[attackIdx]
@@ -584,6 +606,19 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
         </div>
       )}
       {attack?.note && <p className="text-xs text-purple-300/50">{attack.note}</p>}
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-purple-900/30 pt-2 text-xs text-purple-300/70">
+        <span title="Fugir, resistir a veneno, perceber, forçar uma porta…">Teste: 3d6 {bonus ? `${bonus >= 0 ? '+' : '−'} ${Math.abs(bonus)}` : ''} vs</span>
+        <NumberInput value={testDifficulty} min={3} max={30} onChange={setTestDifficulty} className="w-14" data-npc-test-difficulty="" />
+        <Button onClick={rollTest} data-npc-test="">
+          Rolar teste
+        </Button>
+        {npc.attacks.length === 0 && (
+          <label className="flex items-center gap-1" title="O dado vai só para você">
+            <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
+            secreta
+          </label>
+        )}
+      </div>
     </Card>
   )
 }

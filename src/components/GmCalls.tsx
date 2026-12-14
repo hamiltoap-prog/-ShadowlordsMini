@@ -533,7 +533,8 @@ export function PlayerGmCalls({ table, character, uid }: { table: GameTable; cha
   const partners = party.filter((p) => p.id !== character.id && onScreen.has(p.id))
 
   return (
-    <Card className="flex flex-col gap-2 p-3" data-player-calls="">
+    <div data-player-calls="">
+    <Card className="flex flex-col gap-2 p-3">
       <SectionTitle>O Mestre pediu</SectionTitle>
       {mine.slice(0, 5).map((c) => {
         const r = c.resultado
@@ -607,5 +608,6 @@ export function PlayerGmCalls({ table, character, uid }: { table: GameTable; cha
         )
       })}
     </Card>
+    </div>
   )
 }

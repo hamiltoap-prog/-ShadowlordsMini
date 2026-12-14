@@ -8,6 +8,7 @@ import { StoryOverlay } from '../components/story/StoryOverlay'
 import { ScreenImageControl, ScreenImageOverlay, useScreenImage } from '../components/ScreenImage'
 import { TableChat } from '../components/TableChat'
 import { GmCallResolver, PlayerGmCalls } from '../components/GmCalls'
+import { EncounterPanel } from '../components/EncounterPanel'
 import { CombatWindow, FloatingSheet, RequestsPopup } from '../components/sceneWindows'
 import { entryRef } from '../lib/combatEntry'
 import { defeatedEncounterIds, encounterIds, isEncounterToken, planSceneSwitch, sceneKeyOf } from '../lib/encounters'
@@ -95,7 +96,7 @@ const STAR_POSITIONS = [
 const EMPTY_SCENE: Scene = { backgroundUrl: '', tokens: [], revealed: false, updatedAt: 0 }
 
 type Tool = 'mover' | 'marcar' | 'regua' | 'mapa' | 'revelar' | 'esconder'
-type Panel = 'mapa' | 'pecas' | 'biblioteca' | 'som' | 'imagem'
+type Panel = 'mapa' | 'pecas' | 'encontro' | 'biblioteca' | 'som' | 'imagem'
 interface Point {
   x: number
   y: number
@@ -479,6 +480,20 @@ export function ScenePage() {
       dead.forEach((id) => cleaningRef.current.delete(id))
     })
   }, [isGM, npcsLoaded, npcs, sceneState, table, tableId])
+
+  /** "Dispensar encontro": tira as peças, a ordem de combate e as fichas temporárias. */
+  async function dismissEncounter(ids: string[]) {
+    if (!table) return
+    const gone = new Set(ids)
+    ids.forEach((id) => cleaningRef.current.add(id))
+    const cur = sceneRef.current
+    persist({ ...cur, tokens: cur.tokens.filter((t) => !(t.refType === 'npc' && t.refId && gone.has(t.refId))) })
+    const order = table.combatOrder.filter((e) => !(e.startsWith('npc:') && gone.has(e.slice(4))))
+    if (order.length !== table.combatOrder.length) {
+      await updateTable(tableId, { combatOrder: order, combatTurnIndex: Math.min(table.combatTurnIndex, Math.max(0, order.length - 1)) })
+    }
+    await deleteNPCs(tableId, ids)
+  }
 
   /** Troca de cena levando os encontros: guarda os de agora, traz os da nova. */
   function switchScene(next: Scene) {
@@ -1237,6 +1252,7 @@ export function ScenePage() {
                 [
                   ['mapa', 'Mapa'],
                   ['pecas', `Peças${stagedTokens.length ? ` (${stagedTokens.length} na bandeja)` : ''}`],
+                  ['encontro', 'Encontro'],
                   ['biblioteca', 'Biblioteca'],
                   ['som', 'Som'],
                   ['imagem', screenImage ? 'Imagem (no ar)' : 'Imagem'],
@@ -1291,6 +1307,21 @@ export function ScenePage() {
               onHold={setHolding}
               onLocate={locateToken}
               onOpenSheet={setSheetEntry}
+            />
+          )}
+          {panel === 'encontro' && (
+            <EncounterPanel
+              tableId={tableId}
+              scene={scene}
+              columns={columns}
+              aspect={aspect}
+              players={characters.filter((c) => c.ownerUid !== table.gmUid)}
+              onPlace={(tokens) => persist({ ...sceneRef.current, tokens: [...sceneRef.current.tokens, ...tokens] })}
+              onReveal={(ids) => {
+                const cur = sceneRef.current
+                persist({ ...cur, tokens: cur.tokens.map((t) => (t.refType === 'npc' && t.refId && ids.includes(t.refId) ? { ...t, hidden: false } : t)) })
+              }}
+              onDismiss={(ids) => void dismissEncounter(ids)}
             />
           )}
           {panel === 'biblioteca' && (
