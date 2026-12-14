@@ -31,6 +31,7 @@ import type {
   GameTable,
   InventoryItem,
 } from '../types'
+import { ComIcone, Icone } from '../components/Icone'
 
 function splitList(text: string): string[] {
   if (!text || text === '—') return []
@@ -225,7 +226,9 @@ export function CharacterCreate({
           <div className="flex flex-1 flex-col gap-2">
             <div className="flex gap-2">
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome do personagem" />
-              <Button onClick={() => setName(NAMES[roll1d66().index36] ?? NAMES[0])}>🎲</Button>
+              <Button onClick={() => setName(NAMES[roll1d66().index36] ?? NAMES[0])} title="Sortear um nome">
+                <Icone nome="dado" titulo="Sortear um nome" />
+              </Button>
             </div>
             <Input value={playerName} onChange={(e) => setPlayerName(e.target.value)} placeholder="Seu nome (jogador)" />
             <Input
@@ -245,7 +248,9 @@ export function CharacterCreate({
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
           <SectionTitle>Ancestralidade</SectionTitle>
-          <Button onClick={() => pickAncestry(ANCESTRY_KEYS[roll1d6() - 1])}>🎲 Sortear</Button>
+          <Button onClick={() => pickAncestry(ANCESTRY_KEYS[roll1d6() - 1])}>
+            <ComIcone nome="dado">Sortear</ComIcone>
+          </Button>
         </div>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {ANCESTRIES.map((a) => (
@@ -292,7 +297,7 @@ export function CharacterCreate({
           Modificadores. Só o Mestre pode ajustar esses valores depois.
         </p>
         <Button variant="primary" onClick={doRollAttributes} className="self-start">
-          🎲 {attributesRolled ? 'Rolar novamente' : 'Rolar Atributos e PV'}
+          <ComIcone nome="dado">{attributesRolled ? 'Rolar novamente' : 'Rolar Atributos e PV'}</ComIcone>
         </Button>
         {attributesRolled && (
           <>
@@ -333,7 +338,7 @@ export function CharacterCreate({
         <div className="flex items-center justify-between">
           <SectionTitle>Ocupação</SectionTitle>
           <Button onClick={() => pickOccupation(d66RangeIndex(roll1d66().value, OCCUPATIONS.map((o) => o.d66)))}>
-            🎲 Sortear
+            <ComIcone nome="dado">Sortear</ComIcone>
           </Button>
         </div>
         <div className="grid max-h-72 gap-1.5 overflow-y-auto sm:grid-cols-2">
@@ -360,7 +365,9 @@ export function CharacterCreate({
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
           <SectionTitle>Origem</SectionTitle>
-          <Button onClick={() => pickOrigin(d66RangeIndex(roll1d66().value, ORIGINS.map((o) => o.d66)))}>🎲 Sortear</Button>
+          <Button onClick={() => pickOrigin(d66RangeIndex(roll1d66().value, ORIGINS.map((o) => o.d66)))}>
+            <ComIcone nome="dado">Sortear</ComIcone>
+          </Button>
         </div>
         <div className="grid max-h-72 gap-1.5 overflow-y-auto sm:grid-cols-2">
           {ORIGINS.map((o, i) => (
@@ -456,7 +463,9 @@ export function CharacterCreate({
       <Card className="flex flex-col gap-3 p-4">
         <SectionTitle>Tesouro Inicial e Equipamentos</SectionTitle>
         <div className="flex items-center gap-3">
-          <Button onClick={() => setGold(roll3d6().total)}>🎲 Rolar Tesouro (3d6)</Button>
+          <Button onClick={() => setGold(roll3d6().total)}>
+            <ComIcone nome="dado">Rolar Tesouro (3d6)</ComIcone>
+          </Button>
           {gold !== null && (
             <span className="text-sm text-purple-200">
               Moedas: <b>{gold}</b>
@@ -505,7 +514,7 @@ export function CharacterCreate({
 
       {error && <p className="text-sm text-red-400">{error}</p>}
       <Button variant="primary" disabled={!canSubmit || saving} onClick={submit} className="self-end px-6 py-2 text-base">
-        {saving ? 'Criando...' : 'Entrar na Aventura ⚔️'}
+        {saving ? 'Criando...' : <ComIcone nome="espadas">Entrar na Aventura</ComIcone>}
       </Button>
       {!canSubmit && (
         <p className="self-end text-xs text-purple-300/50">

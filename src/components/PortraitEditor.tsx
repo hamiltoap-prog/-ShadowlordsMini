@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { normalizeImageUrl } from '../lib/imageUrl'
 import { Portrait } from './Portrait'
 import { Button, Input } from './ui'
+import { Icone } from './Icone'
 
 /** Avatar com um botão de lápis por cima — clique para trocar a foto por URL, a qualquer momento. */
 export function PortraitEditor({
@@ -69,7 +70,7 @@ export function PortraitEditor({
         className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-purple-700/50 bg-[var(--surface-card)] text-xs opacity-80 transition group-hover:opacity-100"
         style={{ fontSize: Math.max(10, size * 0.18) }}
       >
-        ✏️
+        <Icone nome="lapis" />
       </span>
     </button>
   )

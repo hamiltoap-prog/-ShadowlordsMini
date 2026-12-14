@@ -29,6 +29,7 @@ import {
 } from '../lib/store'
 import { resolveAudioPlan, resolveVolumes } from '../lib/tableAudio'
 import type { AudioTrack, Character, GameTable, NPC, Scene, SceneAudio, SceneLibraryItem, SceneToken, TimeOfDay } from '../types'
+import { ComIcone, Icone } from '../components/Icone'
 
 type ControlTab = 'cena' | 'combate' | 'som' | 'testes' | 'dados' | 'cenas' | 'imagem'
 const TABS: [ControlTab, string][] = [
@@ -232,7 +233,7 @@ function SceneTab({
           onClick={() => onPatch({ timeOfDay: timeOfDay === 'day' ? 'night' : 'day', locationLit: timeOfDay !== 'day' })}
           data-toggle-day=""
         >
-          {timeOfDay === 'day' ? '🌙 Anoitecer' : '🌇 Amanhecer'}
+          {timeOfDay === 'day' ? <ComIcone nome="lua">Anoitecer</ComIcone> : <ComIcone nome="sol">Amanhecer</ComIcone>}
         </Button>
         <Button onClick={() => onPatch({ locationLit: !lit })}>{lit ? 'Escurecer local' : 'Iluminar local'}</Button>
         <Button
@@ -311,7 +312,7 @@ function SceneTab({
               <p className="text-xs text-purple-300/60">Posicione no computador, na tela de jogo.</p>
               {tray.map((t) => (
                 <span key={t.id} className="text-purple-200">
-                  🎭 {t.label}
+                  <Icone nome="teatro" /> {t.label}
                 </span>
               ))}
             </>

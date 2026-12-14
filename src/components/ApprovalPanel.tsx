@@ -3,6 +3,7 @@ import { approveRollRequest, denyRollRequest } from '../lib/rollFlow'
 import { deleteRollRequest, listenRollRequests } from '../lib/store'
 import type { Character, GameTable, RollRequest } from '../types'
 import { Badge, Button, Card, Input, SectionTitle } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 /** Fila de pedidos de rolagem aguardando a liberação do Mestre. */
 export function ApprovalPanel({ table, characters }: { table: GameTable; characters: Character[] }) {
@@ -52,10 +53,10 @@ export function ApprovalPanel({ table, characters }: { table: GameTable; charact
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button variant="primary" disabled={busyId === req.id} onClick={() => approve(req)}>
-              ✔ Liberar rolagem
+              <ComIcone nome="check">Liberar rolagem</ComIcone>
             </Button>
             <Button variant="danger" disabled={busyId === req.id} onClick={() => deny(req)}>
-              ✖ Negar
+              <ComIcone nome="fechar">Negar</ComIcone>
             </Button>
             <Input
               value={reason}
@@ -73,7 +74,7 @@ export function ApprovalPanel({ table, characters }: { table: GameTable; charact
           {resolved.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-2 text-xs text-purple-300/70">
               <span>
-                {r.status === 'approved' ? '✔' : '✖'} {r.characterName}: {r.resultSummary ?? r.description}
+                <Icone nome={r.status === 'approved' ? 'check' : 'fechar'} /> {r.characterName}: {r.resultSummary ?? r.description}
               </span>
               <button className="text-purple-500 hover:text-purple-300" onClick={() => deleteRollRequest(table.id, r.id)}>
                 limpar

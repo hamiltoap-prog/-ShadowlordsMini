@@ -3,6 +3,7 @@ import { logNote } from '../lib/actions'
 import { donateHp } from '../lib/store'
 import type { Character, GameTable } from '../types'
 import { Button, Select, NumberInput } from './ui'
+import { ComIcone } from './Icone'
 
 /**
  * Doação de PV entre companheiros de mesa: alguém abre mão de parte da própria
@@ -41,7 +42,7 @@ export function HpDonation({
       }
       await logNote(
         { tableId: table.id, actorName: character.name, actorType: 'player', characterId: character.id },
-        `🤝 doou ${given} PV para ${target.name}`,
+        `doou ${given} PV para ${target.name}`,
         'hp',
       )
       setFeedback(`${given} PV para ${target.name}.`)
@@ -68,7 +69,7 @@ export function HpDonation({
         title={maxGive > 0 ? 'Doar parte dos seus PV a um companheiro' : 'Sem PV de sobra para doar'}
         className="mt-1 self-start text-xs text-purple-400 transition hover:text-[color:var(--gold-bright)] disabled:cursor-not-allowed disabled:opacity-40"
       >
-        🤝 Doar PV
+        <ComIcone nome="aperto">Doar PV</ComIcone>
       </button>
     )
   }

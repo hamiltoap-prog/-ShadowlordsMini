@@ -12,6 +12,7 @@ import {
   getTableByCode,
   indexTableForGM,
 } from '../lib/store'
+import { Icone, type NomeDoIcone } from '../components/Icone'
 
 type Mode = 'menu' | 'create' | 'gm' | 'player'
 
@@ -51,13 +52,13 @@ export function Home() {
       {mode === 'menu' && (
         <div className="grid gap-3 sm:grid-cols-3">
           <MenuCard
-            emoji="🎲"
+            icon="dado"
             title="Entrar como Jogador"
             desc="Código da mesa + nome do personagem"
             onClick={() => setMode('player')}
           />
-          <MenuCard emoji="🧙" title="Entrar como Mestre" desc="Código da mesa + e-mail e senha" onClick={() => setMode('gm')} />
-          <MenuCard emoji="🏰" title="Criar uma Mesa" desc="Comece uma campanha nova" onClick={() => setMode('create')} />
+          <MenuCard icon="mago" title="Entrar como Mestre" desc="Código da mesa + e-mail e senha" onClick={() => setMode('gm')} />
+          <MenuCard icon="torre" title="Criar uma Mesa" desc="Comece uma campanha nova" onClick={() => setMode('create')} />
         </div>
       )}
 
@@ -88,14 +89,14 @@ export function Home() {
   )
 }
 
-function MenuCard({ emoji, title, desc, onClick }: { emoji: string; title: string; desc: string; onClick: () => void }) {
+function MenuCard({ icon, title, desc, onClick }: { icon: NomeDoIcone; title: string; desc: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       className="hud-chamfer group relative border border-[color:var(--gold-dark)] bg-[var(--surface-card)]/85 p-4 text-left transition-all duration-150 hover:border-[color:var(--gold)] hover:bg-[var(--surface-card-hover)] hover:shadow-[0_0_20px_-6px_rgba(200,170,110,0.5)]"
     >
       <span className="hud-rule pointer-events-none absolute inset-x-0 top-0 h-px opacity-60 transition group-hover:opacity-100" />
-      <span className="text-2xl">{emoji}</span>
+      <Icone nome={icon} tamanho={30} className="text-[color:var(--gold)]" />
       <p className="mt-2 font-serif text-sm font-semibold uppercase tracking-[0.12em] text-[color:var(--gold)] transition group-hover:text-[color:var(--gold-bright)]">
         {title}
       </p>

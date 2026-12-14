@@ -9,6 +9,7 @@ import {
 } from '../lib/store'
 import type { Character, CharacterNote } from '../types'
 import { Button, Input } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 /**
  * As notas do personagem: quantas o jogador quiser, cada uma com título e
@@ -125,7 +126,7 @@ export function CharacterNotes({ tableId, character }: { tableId: string; charac
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="🔍 buscar nas notas"
+            placeholder="buscar nas notas"
             style={{ width: '14rem', maxWidth: '100%' }}
             className="!py-1 text-xs"
             data-notes-search=""
@@ -146,7 +147,7 @@ export function CharacterNotes({ tableId, character }: { tableId: string; charac
             data-note={n.title || 'Sem título'}
           >
             <span className="flex items-center gap-1.5">
-              {n.pinned && <span title="Fixada">📌</span>}
+              {n.pinned && <Icone nome="alfinete" titulo="Fixada" />}
               <span className={`truncate font-semibold ${n.title ? 'text-purple-50' : 'italic text-purple-300/60'}`}>{n.title || 'Sem título'}</span>
             </span>
             <span className="line-clamp-2 whitespace-pre-line text-xs text-purple-300/70">{n.text || 'Nota vazia'}</span>
@@ -256,7 +257,7 @@ function NoteEditor({
             }}
             title="Notas fixadas ficam no topo da lista"
           >
-            {note.pinned ? '📌 desafixar' : '📌 fixar'}
+            <ComIcone nome="alfinete">{note.pinned ? 'desafixar' : 'fixar'}</ComIcone>
           </button>
           <button
             className="text-xs text-red-400 hover:text-red-200"

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SectionTitle } from './ui'
+import { Icone } from './Icone'
 
 /** Ícone "ⓘ" que abre uma janela com mais informações do manual sobre algo específico.
  * O modal é renderizado num portal (fora da árvore do botão) para nunca ficar
@@ -35,8 +36,8 @@ export function InfoButton({ title, text }: { title: string; text: string }) {
             >
               <div className="mb-2 flex items-center justify-between gap-3">
                 <SectionTitle>{title}</SectionTitle>
-                <button onClick={() => setOpen(false)} className="shrink-0 text-purple-400 hover:text-purple-100">
-                  ✕
+                <button onClick={() => setOpen(false)} className="shrink-0 text-purple-400 hover:text-purple-100" title="Fechar">
+                  <Icone nome="fechar" />
                 </button>
               </div>
               <p className="text-sm leading-relaxed text-purple-200">{text}</p>

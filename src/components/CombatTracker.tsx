@@ -5,6 +5,7 @@ import type { Character, GameTable, NPC } from '../types'
 import { ConditionsBadges } from './ConditionsBadges'
 import { Icon } from './Icon'
 import { Badge, Button, Card, SectionTitle } from './ui'
+import { ComIcone } from './Icone'
 
 function entityInfo(id: string, characters: Character[], npcs: NPC[]) {
   const [kind, refId] = id.split(':')
@@ -77,7 +78,7 @@ export function CombatTracker({
     const names = drawn
       .map((id, i) => `${order.length + i + 1}. ${entityInfo(id, characters, npcs)?.name ?? '?'}`)
       .join(' · ')
-    await logNote(actor, `🎲 Ordem sorteada — ${names}`, 'table')
+    await logNote(actor, `Ordem sorteada — ${names}`, 'table')
   }
 
   async function removeFromCombat(id: string) {
@@ -99,7 +100,7 @@ export function CombatTracker({
    */
   async function startCombat(kind: 'normal' | 'boss') {
     await updateTable(table.id, { combatActive: true, combatTurnIndex: 0, combatKind: kind })
-    await logNote(actor, kind === 'boss' ? '👑 Batalha de Chefe iniciada!' : '⚔️ Combate iniciado!', 'table')
+    await logNote(actor, kind === 'boss' ? 'Batalha de Chefe iniciada!' : 'Combate iniciado!', 'table')
     const first = order[0] ? entityInfo(order[0], characters, npcs) : null
     if (first) await logNote(actor, `Turno de ${first.name}`, 'table')
   }
@@ -122,7 +123,7 @@ export function CombatTracker({
       <div className="flex items-center justify-between">
         <SectionTitle>Rastreador de Combate</SectionTitle>
         {table.combatActive ? (
-          <Badge tone="bad">{table.combatKind === 'boss' ? '👑 Batalha de Chefe' : 'Em combate'}</Badge>
+          <Badge tone="bad">{table.combatKind === 'boss' ? <ComIcone nome="coroa">Batalha de Chefe</ComIcone> : 'Em combate'}</Badge>
         ) : (
           <Badge>Fora de combate</Badge>
         )}
@@ -230,7 +231,7 @@ export function CombatTracker({
               disabled={order.length === 0}
               title="Mesmas regras — muda a música na tela de jogo"
             >
-              👑 Iniciar Batalha de Chefe
+              <ComIcone nome="coroa">Iniciar Batalha de Chefe</ComIcone>
             </Button>
           </>
         ) : (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { listenLog, listenSecretRolls } from '../lib/store'
 import type { LogEntry } from '../types'
 import { DieFace } from './DieFace'
+import { Icone } from './Icone'
 
 interface ShownRoll {
   id: string
@@ -92,7 +93,11 @@ export function DiceOverlay({ tableId, isGM }: { tableId: string; isGM: boolean 
         }`}
       >
         <p className="text-xs uppercase tracking-widest text-purple-300/70">
-          {current.secret && '🤫 '}
+          {current.secret && (
+            <>
+              <Icone nome="segredo" />{' '}
+            </>
+          )}
           {current.actorName} · {current.label}
         </p>
         <div className="flex max-w-[22rem] flex-wrap justify-center gap-2">

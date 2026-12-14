@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extensions'
 import type { ReactNode } from 'react'
+import { ComIcone, Icone } from './Icone'
 
 /**
  * Editor de texto com formatação — negrito, itálico, títulos, listas, lista de
@@ -105,21 +106,21 @@ function Toolbar({ editor }: { editor: Editor }) {
         1. lista
       </Tool>
       <Tool label="Lista de tarefas (com caixinha)" active={s.task} onClick={() => run().toggleTaskList().run()}>
-        ☑ tarefas
+        <ComIcone nome="tarefas">tarefas</ComIcone>
       </Tool>
       <Divider />
       <Tool label="Citação" active={s.quote} onClick={() => run().toggleBlockquote().run()}>
-        ❝
+        <Icone nome="citacao" />
       </Tool>
       <Tool label="Linha divisória" onClick={() => run().setHorizontalRule().run()}>
         ―
       </Tool>
       <Divider />
       <Tool label="Desfazer (Ctrl+Z)" disabled={!s.canUndo} onClick={() => run().undo().run()}>
-        ↶
+        <Icone nome="desfazer" />
       </Tool>
       <Tool label="Refazer (Ctrl+Y)" disabled={!s.canRedo} onClick={() => run().redo().run()}>
-        ↷
+        <Icone nome="refazer" />
       </Tool>
     </div>
   )

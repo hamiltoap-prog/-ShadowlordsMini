@@ -15,6 +15,7 @@ import { SpecialCreatureForm } from './SpecialCreatureForm'
 import { ConditionsBadges } from './ConditionsBadges'
 import { ConditionsEditor } from './ConditionsEditor'
 import { Badge, Button, Card, Input, Select, SectionTitle, NumberInput } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 export function NpcManager({
   table,
@@ -84,7 +85,9 @@ export function NpcManager({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <SectionTitle>👹 Outras Criaturas Personalizadas</SectionTitle>
+        <SectionTitle>
+          <ComIcone nome="mascara">Outras Criaturas Personalizadas</ComIcone>
+        </SectionTitle>
         <p className="mt-0.5 text-xs text-purple-300/50">
           Fichas resumidas (PV, Defesa, ataques) do bestiário ou criadas na hora — para NPCs com ficha completa,
           veja a seção NPCs acima.
@@ -143,7 +146,7 @@ export function NpcManager({
           <Button onClick={addCustom}>Adicionar Personalizada</Button>
           <span className="mx-1 h-5 w-px bg-[color:var(--gold-dark)]" />
           <Button variant="primary" onClick={() => setCreatingSpecial(true)}>
-            ✦ Criatura Especial (ficha livre)
+            <ComIcone nome="estrela">Criatura Especial (ficha livre)</ComIcone>
           </Button>
         </div>
         <p className="text-[11px] text-purple-400/50">
@@ -474,7 +477,7 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
           )}
           <div>
             <p className="flex items-center gap-1.5 font-semibold text-purple-100">
-              {isSpecial && <span className="text-[color:var(--gold)]">✦</span>}
+              {isSpecial && <Icone nome="estrela" className="text-[color:var(--gold)]" />}
               {npc.name}
             </p>
             {npc.title ? (
@@ -544,7 +547,7 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
             title="Ajustar Defesa, PV, tamanho e ataques desta criatura"
             onClick={() => setTuning((v) => !v)}
           >
-            {tuning ? 'fechar ajuste' : '✎ ajustar status'}
+            {tuning ? 'fechar ajuste' : <ComIcone nome="lapis">ajustar status</ComIcone>}
           </button>
         )}
       </div>
@@ -595,9 +598,11 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
           </Select>
           <span className="text-xs text-purple-300/60">bônus</span>
           <NumberInput value={bonus} onChange={(n) => setBonus(n)} className="w-14" />
-          <Button onClick={rollAttack}>🎲 Atacar (dano automático se acertar)</Button>
+          <Button onClick={rollAttack}>
+            <ComIcone nome="dado">Atacar (dano automático se acertar)</ComIcone>
+          </Button>
           <Button variant="danger" title="Rola dano extra, sem precisar de um novo ataque" onClick={rollDamageOnTarget}>
-            💥 Dano Extra
+            <ComIcone nome="explosao">Dano Extra</ComIcone>
           </Button>
           <label className="flex items-center gap-1 text-xs text-purple-300/70" title="O dado vai só para você; o efeito no alvo continua valendo">
             <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} data-npc-secret="" />

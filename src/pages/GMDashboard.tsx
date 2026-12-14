@@ -22,6 +22,7 @@ import { FolderSelect, FolderTree } from '../components/Folders'
 import type { Character, GameTable, NPC } from '../types'
 import { CharacterCreate } from './CharacterCreate'
 import { PlayerView } from './PlayerView'
+import { ComIcone, Icone } from '../components/Icone'
 
 type Tab = 'mesa' | 'testes' | 'personagens' | 'npcs' | 'combate' | 'itens' | 'tabelas' | 'config'
 
@@ -41,7 +42,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
     await updateTable(table.id, { shopOpen: open })
     await logNote(
       actor,
-      open ? '🏪 A loja abriu — os personagens já podem comprar.' : '🏪 A loja fechou.',
+      open ? 'A loja abriu — os personagens já podem comprar.' : 'A loja fechou.',
       'table',
     )
   }
@@ -97,7 +98,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
             target="_blank"
             className="rounded-lg border border-purple-700/50 bg-purple-950/40 px-3 py-1.5 text-sm text-purple-100 hover:border-purple-500"
           >
-            🗺️ Tela de jogo
+            <ComIcone nome="mapa">Tela de jogo</ComIcone>
           </Link>
           <Link
             to={`/t/${table.id}/controle`}
@@ -106,13 +107,13 @@ export function GMDashboard({ table }: { table: GameTable }) {
             title="Abra no tablet ou no celular: botões grandes para conduzir a cena"
             className="rounded-lg border border-purple-700/50 bg-purple-950/40 px-3 py-1.5 text-sm text-purple-100 hover:border-purple-500"
           >
-            📱 Controle do Mestre
+            <ComIcone nome="celular">Controle do Mestre</ComIcone>
           </Link>
           <button
             onClick={copyCode}
             className="rounded-lg border border-purple-700/50 bg-purple-950/40 px-3 py-1.5 text-sm text-purple-100"
           >
-            Código: <b className="tracking-widest">{table.code}</b> {copied ? '✓' : '⧉'}
+            Código: <b className="tracking-widest">{table.code}</b> <Icone nome={copied ? 'check' : 'copiar'} />
           </button>
         </div>
       </Card>
@@ -248,7 +249,9 @@ export function GMDashboard({ table }: { table: GameTable }) {
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-3">
             <div>
-              <SectionTitle>🧙 NPCs</SectionTitle>
+              <SectionTitle>
+                <ComIcone nome="mago">NPCs</ComIcone>
+              </SectionTitle>
               <p className="mt-0.5 text-xs text-purple-300/50">
                 Personagens com ficha completa controlados por você — aliados, vilões ou substitutos para um jogador
                 ausente. Aparecem aqui automaticamente, prontos para ir à bandeja da tela de jogo.
@@ -257,7 +260,7 @@ export function GMDashboard({ table }: { table: GameTable }) {
             <Input
               value={npcSearch}
               onChange={(e) => setNpcSearch(e.target.value)}
-              placeholder="🔍 Buscar NPC ou criatura pelo nome"
+              placeholder="Buscar NPC ou criatura pelo nome"
               style={{ maxWidth: '22rem' }}
               className="text-sm"
               data-npc-search=""

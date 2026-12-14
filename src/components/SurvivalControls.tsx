@@ -5,6 +5,7 @@ import { consume, minutesLeft, restock, trackRemaining } from '../lib/survival'
 import { SupplyPie } from './SurvivalHud'
 import type { TrackKey } from './SurvivalHud'
 import { Button, SectionTitle, NumberInput } from './ui'
+import { Icone } from './Icone'
 
 /**
  * Painel do Mestre para fome e sede. Fica num popup porque é coisa de
@@ -47,8 +48,8 @@ export function SurvivalControls({
       >
         <div className="mb-3 flex items-center justify-between">
           <SectionTitle>Fome e Sede do Grupo</SectionTitle>
-          <button onClick={onClose} className="text-purple-400 hover:text-purple-100">
-            ✕
+          <button onClick={onClose} className="text-purple-400 hover:text-purple-100" title="Fechar">
+            <Icone nome="fechar" />
           </button>
         </div>
 

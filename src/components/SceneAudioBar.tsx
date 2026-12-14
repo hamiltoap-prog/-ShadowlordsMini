@@ -3,6 +3,7 @@ import type { AudioTrack, Scene, SceneAudio } from '../types'
 import type { AudioPlan, AudioVolumes } from '../lib/tableAudio'
 import type { AudioStatus } from './TableAudio'
 import { Badge, Button, Select } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 /**
  * Controle rápido do som na tela de jogo.
@@ -65,7 +66,7 @@ export function SceneAudioBar({
       <span className="flex min-w-0 items-center gap-1.5">
         {enabled ? (
           <Button className="px-2 py-1 text-xs" onClick={onDisable} title="Silenciar só na sua tela">
-            🔇
+            <Icone nome="mudo" titulo="Silenciar" />
           </Button>
         ) : (
           <Button
@@ -74,13 +75,15 @@ export function SceneAudioBar({
             onClick={onEnable}
             title="O navegador exige um clique para liberar o áudio"
           >
-            🔊 Ligar o som
+            <ComIcone nome="som">Ligar o som</ComIcone>
           </Button>
         )}
-        {plan.combatTakeover && <Badge tone="bad">⚔️ combate</Badge>}
+        {plan.combatTakeover && <Badge tone="bad">
+            <ComIcone nome="espadas">combate</ComIcone>
+          </Badge>}
         {enabled && problems.length > 0 && (
           <span data-audio-problem="" title={problems.join('\n')} className="max-w-[16rem] truncate text-xs text-red-300">
-            ⚠ {problems[0]}
+            <Icone nome="alerta" /> {problems[0]}
           </span>
         )}
       </span>
@@ -95,22 +98,24 @@ export function SceneAudioBar({
         <span className="text-xs text-purple-300/60">toca na tela de jogo, não aqui</span>
       ) : enabled ? (
         <Button className="text-xs" onClick={onDisable} title="Silenciar só na sua tela">
-          🔇 Silenciar aqui
+          <ComIcone nome="mudo">Silenciar aqui</ComIcone>
         </Button>
       ) : (
         <Button variant="primary" className="text-xs" onClick={onEnable} title="O navegador exige um clique para liberar o áudio">
-          🔊 Ligar o som
+          <ComIcone nome="som">Ligar o som</ComIcone>
         </Button>
       )}
 
-      {plan.combatTakeover && <Badge tone="bad">⚔️ trilha de combate</Badge>}
+      {plan.combatTakeover && <Badge tone="bad">
+          <ComIcone nome="espadas">trilha de combate</ComIcone>
+        </Badge>}
       {(enabled || remote) && nowPlaying && problems.length === 0 && (
         <span className="text-xs text-purple-300/60">tocando: {nowPlaying}</span>
       )}
       {enabled &&
         problems.map((p, i) => (
           <span key={i} className="text-xs text-red-300">
-            ⚠ {p}
+            <Icone nome="alerta" /> {p}
           </span>
         ))}
       {!hasAnything && isGM && (

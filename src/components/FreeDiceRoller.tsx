@@ -5,6 +5,7 @@ import { addLogEntry, addSecretRoll } from '../lib/store'
 import type { GameTable, LogEntry } from '../types'
 import { DieFace } from './DieFace'
 import { Badge, Button, Input, SectionTitle, NumberInput } from './ui'
+import { ComIcone } from './Icone'
 
 /**
  * Rolagem livre — a que não está presa a nenhuma ação da ficha. Serve tanto ao
@@ -67,10 +68,20 @@ export function FreeDiceRoller({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <SectionTitle>🎲 {title}</SectionTitle>
+        <SectionTitle>
+          <ComIcone nome="dado">{title}</ComIcone>
+        </SectionTitle>
         {allowSecret && (
           <button onClick={() => setSecret((v) => !v)} title="Rolagem secreta não aparece para os jogadores">
-            {secret ? <Badge tone="bad">🤫 secreta</Badge> : <Badge tone="good">👁 visível a todos</Badge>}
+            {secret ? (
+              <Badge tone="bad">
+                <ComIcone nome="segredo">secreta</ComIcone>
+              </Badge>
+            ) : (
+              <Badge tone="good">
+                <ComIcone nome="olho">visível a todos</ComIcone>
+              </Badge>
+            )}
           </button>
         )}
       </div>

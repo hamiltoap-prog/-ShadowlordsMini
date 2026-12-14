@@ -8,6 +8,7 @@ import { listenCharacters, listenMyRollRequests, listenNPCs, listenScene } from 
 import { ATTRIBUTE_KEYS, ATTRIBUTE_LABELS } from '../types'
 import type { AttributeKey, Character, GameTable, NPC, RollRequest, Scene, SceneToken } from '../types'
 import { Badge, Button, Select, TabButton, NumberInput } from './ui'
+import { ComIcone, Icone, type NomeDoIcone } from './Icone'
 
 type Tab = 'teste' | 'ataque' | 'dano' | 'feitico'
 
@@ -72,7 +73,7 @@ function TargetPicker({
   if (!inCombat) {
     return (
       <p className="text-xs text-purple-300/50">
-        🎯 Para escolher um alvo, o combate precisa estar em andamento e você precisa estar nele. Até lá, informe a
+        <Icone nome="alvo" /> Para escolher um alvo, o combate precisa estar em andamento e você precisa estar nele. Até lá, informe a
         Defesa à mão.
       </p>
     )
@@ -80,7 +81,7 @@ function TargetPicker({
   if (combatants.length === 0) {
     return (
       <p className="text-xs text-purple-300/50" data-target-reason="">
-        🎯 Nenhuma outra criatura à vista no combate para mirar.{reason ? ` ${reason}` : ''}
+        <Icone nome="alvo" /> Nenhuma outra criatura à vista no combate para mirar.{reason ? ` ${reason}` : ''}
       </p>
     )
   }
@@ -239,14 +240,14 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
       <div className="flex flex-wrap gap-1 border-b border-[color:var(--gold-dark)]">
         {(
           [
-            ['teste', '🎲 Teste'],
-            ['ataque', '⚔️ Ataque'],
-            ['dano', '💥 Dano'],
-            ['feitico', '✨ Feitiçaria'],
-          ] as [Tab, string][]
-        ).map(([key, label]) => (
+            ['teste', 'dado', 'Teste'],
+            ['ataque', 'espadas', 'Ataque'],
+            ['dano', 'explosao', 'Dano'],
+            ['feitico', 'estrela', 'Feitiçaria'],
+          ] as [Tab, NomeDoIcone, string][]
+        ).map(([key, icon, label]) => (
           <TabButton key={key} active={tab === key} onClick={() => setTab(key)}>
-            {label}
+            <ComIcone nome={icon}>{label}</ComIcone>
           </TabButton>
         ))}
       </div>
@@ -405,13 +406,13 @@ export function ActionPanel({ table, character, uid }: { table: GameTable; chara
 
       {pending && (
         <div className="animate-pulse-ring rounded-lg border border-amber-700/50 bg-amber-950/20 px-3 py-2 text-sm text-amber-200">
-          ⏳ Aguardando o Mestre liberar: {pending.description}
+          <Icone nome="ampulheta" /> Aguardando o Mestre liberar: {pending.description}
         </div>
       )}
 
       {lastResolved && lastResolved.status === 'denied' && (
         <div className="rounded-lg border border-red-800/50 bg-red-950/20 px-3 py-2 text-sm text-red-200">
-          ✋ O Mestre não liberou: {lastResolved.description}
+          <Icone nome="mao" /> O Mestre não liberou: {lastResolved.description}
           {lastResolved.deniedReason ? ` — ${lastResolved.deniedReason}` : ''}
         </div>
       )}

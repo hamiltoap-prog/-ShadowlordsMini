@@ -37,6 +37,7 @@ import type {
   StoryShow,
   StorySlide,
 } from '../../types'
+import { ComIcone, Icone } from '../Icone'
 
 /**
  * Editor de história, no jeito de um editor de slides.
@@ -97,7 +98,7 @@ function elementLabel(e: SlideElemento): string {
   }
   return e.forma === 'elipse' ? 'círculo' : 'retângulo'
 }
-const ICON = { texto: 'T', imagem: '🖼', forma: '■' } as const
+const ICON = { texto: 'T', imagem: <Icone nome="imagem" />, forma: <Icone nome="forma" /> } as const
 
 /** Proporção natural de uma imagem (altura/largura), para a caixa nascer sem distorcer. */
 function imageRatio(url: string): Promise<number | null> {
@@ -469,14 +470,14 @@ export function StoryEditor({
           ))}
         </datalist>
         {normalizePath(folder) && (
-          <span className="hidden text-[11px] text-purple-400/60 md:inline">→ 📁 {showPath(normalizePath(folder))}</span>
+          <span className="hidden text-[11px] text-purple-400/60 md:inline">→ <Icone nome="pasta" /> {showPath(normalizePath(folder))}</span>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-1.5">
           <Button variant="ghost" className="px-2 py-1 text-xs" disabled={past.current.length === 0} onClick={undo} title="Ctrl+Z">
-            ↶ desfazer
+            <ComIcone nome="desfazer">desfazer</ComIcone>
           </Button>
           <Button variant="ghost" className="px-2 py-1 text-xs" disabled={future.current.length === 0} onClick={redo} title="Ctrl+Y">
-            ↷ refazer
+            <ComIcone nome="refazer">refazer</ComIcone>
           </Button>
           <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => setTesting({ index: current, step: 0 })} data-test-story="">
             ▶ testar daqui
@@ -825,10 +826,10 @@ function ElementPanel({
         </div>
         <span className="flex flex-wrap gap-1">
           <Button variant="ghost" className="px-1.5 py-0.5 text-[10px]" onClick={() => change({ x: (1 - e.w) / 2 })}>
-            centralizar ↔
+            <ComIcone nome="setasH">centralizar</ComIcone>
           </Button>
           <Button variant="ghost" className="px-1.5 py-0.5 text-[10px]" onClick={() => change({ y: (1 - e.h) / 2 })}>
-            centralizar ↕
+            <ComIcone nome="setasV">centralizar</ComIcone>
           </Button>
           <Button variant="ghost" className="px-1.5 py-0.5 text-[10px]" onClick={() => change({ x: 0, y: 0, w: 1, h: 1 })}>
             ocupar o slide

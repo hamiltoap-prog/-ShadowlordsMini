@@ -44,7 +44,7 @@ export async function awardXp(
   }
   await logNote(
     { tableId, actorName: 'Mestre', actorType: 'gm', characterId: character.id },
-    amount > 0 ? `⭐ ${character.name} recebeu ${amount} XP${why}` : `⭐ ${character.name} perdeu ${-amount} XP${why}`,
+    amount > 0 ? `${character.name} recebeu ${amount} XP${why}` : `${character.name} perdeu ${-amount} XP${why}`,
     'xp',
   )
 }

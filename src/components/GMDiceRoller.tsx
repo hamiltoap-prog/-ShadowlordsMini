@@ -5,6 +5,7 @@ import { addLogEntry, addSecretRoll, listenSecretRolls } from '../lib/store'
 import { FreeDiceRoller } from './FreeDiceRoller'
 import type { GameTable, LogEntry } from '../types'
 import { Badge, Button, Card, Input, NumberInput } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 /**
  * Rolagens do próprio Mestre. Pode ser aberta (todos veem e a animação aparece
@@ -52,7 +53,15 @@ export function GMDiceRoller({ table }: { table: GameTable }) {
           className="text-xs"
           title="Vale para o Teste de Atributo abaixo"
         >
-          {secret ? <Badge tone="bad">🤫 secreto</Badge> : <Badge tone="good">👁 visível</Badge>}
+          {secret ? (
+            <Badge tone="bad">
+              <ComIcone nome="segredo">secreto</ComIcone>
+            </Badge>
+          ) : (
+            <Badge tone="good">
+              <ComIcone nome="olho">visível</ComIcone>
+            </Badge>
+          )}
         </button>
         <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Rótulo (ex: emboscada)" className="w-40" />
         <span className="text-sm text-purple-300/70">mod.</span>
@@ -60,7 +69,7 @@ export function GMDiceRoller({ table }: { table: GameTable }) {
         <span className="text-sm text-purple-300/70">Teste de Atributo — dificuldade</span>
         <NumberInput min={0} value={difficulty} onChange={(n) => setDifficulty(n)} className="w-16" />
         <Button disabled={busy} onClick={rollTest}>
-          🎲 Testar
+          <ComIcone nome="dado">Testar</ComIcone>
         </Button>
       </div>
 
@@ -69,7 +78,7 @@ export function GMDiceRoller({ table }: { table: GameTable }) {
           <p className="text-xs uppercase text-purple-400/60">Suas rolagens secretas</p>
           {secretRolls.map((r) => (
             <p key={r.id} className="text-xs text-amber-200/80">
-              🤫 {r.summary}
+              <Icone nome="segredo" /> {r.summary}
             </p>
           ))}
         </div>

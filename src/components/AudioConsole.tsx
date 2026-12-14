@@ -7,6 +7,7 @@ import type { AudioKind, AudioTrack, GameTable } from '../types'
 import { AudioChannel } from './TableAudio'
 import type { AudioChannelHandle, AudioStatus } from './TableAudio'
 import { Badge, Button, Card, Input, SectionTitle, Select } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 /**
  * Mesa de som do Mestre: onde as faixas são preparadas antes da sessão.
@@ -73,7 +74,9 @@ export function AudioConsole({ table }: { table: GameTable }) {
 
   return (
     <Card className="flex flex-col gap-3 p-4">
-      <SectionTitle>🔊 Mesa de Som</SectionTitle>
+      <SectionTitle>
+        <ComIcone nome="som">Mesa de Som</ComIcone>
+      </SectionTitle>
       <p className="text-xs text-purple-300/50">
         Prepare aqui as faixas da campanha; na tela de jogo você escolhe o que toca. O som sai na tela de jogo de todo
         mundo — cada pessoa libera o áudio uma vez, por causa da regra de reprodução automática do navegador.
@@ -102,12 +105,12 @@ export function AudioConsole({ table }: { table: GameTable }) {
 
       {preview?.warning && (
         <p className="rounded border border-amber-700/50 bg-amber-950/20 p-2 text-[11px] leading-relaxed text-amber-200">
-          ⚠ {preview.warning}
+          <Icone nome="alerta" /> {preview.warning}
         </p>
       )}
       {preview && preview.provider !== 'other' && preview.provider !== 'drive' && (
         <p className="text-[11px] text-emerald-300/80">
-          ✓ Link reconhecido ({preview.provider === 'youtube' ? 'YouTube' : preview.provider}) e convertido para o
+          <Icone nome="check" /> Link reconhecido ({preview.provider === 'youtube' ? 'YouTube' : preview.provider}) e convertido para o
           formato que toca.
         </p>
       )}
@@ -202,8 +205,8 @@ function TrackRow({
           >
             {testing ? '■ parar' : '▶ testar'}
           </button>
-          <button className="text-red-400 hover:text-red-200" onClick={onDelete}>
-            ✕
+          <button className="text-red-400 hover:text-red-200" onClick={onDelete} title="Apagar faixa">
+            <Icone nome="lixeira" />
           </button>
         </span>
       </div>
@@ -213,10 +216,10 @@ function TrackRow({
           data-test-status={status.state}
           className={status.state === 'error' ? 'text-red-300' : 'text-purple-300/60'}
         >
-          {status.state === 'playing' && '🔊 tocando — o link funciona.'}
+          {status.state === 'playing' && <ComIcone nome="som">tocando — o link funciona.</ComIcone>}
           {status.state === 'loading' && 'carregando...'}
           {status.state === 'idle' && 'começando...'}
-          {status.state === 'error' && `⚠ ${status.message}`}
+          {status.state === 'error' && <ComIcone nome="alerta">{status.message}</ComIcone>}
         </p>
       )}
 

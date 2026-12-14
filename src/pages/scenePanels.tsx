@@ -34,6 +34,7 @@ import {
 import { CREATURE_SIZES, SCENE_TOKEN_LABELS } from '../types'
 import type { Character, NPC, Scene, SceneLibraryItem, SceneMap, SceneToken, SceneTokenKind } from '../types'
 import { ImageUrlInput, SceneTokenThumb } from '../components/sceneBits'
+import { ComIcone, Icone } from '../components/Icone'
 
 /**
  * Os painéis do Mestre na tela de jogo. Abrem acima do palco, um de cada vez,
@@ -440,7 +441,7 @@ export function PiecesPanel({
   const sceneKey = sceneKeyOf(scene)
 
   /** Linha de quem pode virar peça: "+" põe numa casa livre, "segurar" deixa
-   *  clicar no mapa onde ela vai, 🎭 prepara na bandeja. */
+   *  clicar no mapa onde ela vai, a máscara prepara na bandeja. */
   function addRow(key: string, name: string, tone: string, spec: HoldSpec, extra?: ReactNode) {
     const held = holding?.kind === 'new' && holding.label === name
     return (
@@ -463,7 +464,7 @@ export function PiecesPanel({
           onClick={() => spec.add({ onBoard: false })}
           className="rounded border border-purple-800/30 px-1.5 py-0.5 text-purple-300/70 hover:border-purple-500"
         >
-          🎭
+          <Icone nome="teatro" />
         </button>
       </div>
     )
@@ -562,7 +563,7 @@ export function PiecesPanel({
                     lit ? 'border-amber-500/70 bg-amber-900/30 text-amber-200' : 'border-purple-800/50 text-purple-300/70 hover:border-amber-500'
                   }`}
                 >
-                  {lit ? '🔥' : '·'} {c.name}
+                  {lit ? <Icone nome="chama" /> : '·'} {c.name}
                 </button>
               )
             })}
@@ -604,7 +605,7 @@ export function PiecesPanel({
           + Adicionar ao mapa
         </Button>
         <Button disabled={!tokenLabel.trim()} title="Fica escondido numa bandeja até você colocar no mapa" onClick={() => addLoose(false)}>
-          🎭 Preparar (bandeja)
+          <ComIcone nome="teatro">Preparar (bandeja)</ComIcone>
         </Button>
         <Button
           disabled={!tokenLabel.trim()}
@@ -621,7 +622,7 @@ export function PiecesPanel({
             setTimeout(() => setSaved(''), 3000)
           }}
         >
-          💾 Guardar na biblioteca
+          <ComIcone nome="salvar">Guardar na biblioteca</ComIcone>
         </Button>
         {saved && <span className="text-emerald-300">"{saved}" guardado.</span>}
       </div>
@@ -630,7 +631,7 @@ export function PiecesPanel({
       {staged.length > 0 && (
         <div className="flex flex-col gap-1.5 border-t border-purple-900/30 pt-2" data-tray="">
           <p className="uppercase tracking-[0.14em] text-purple-400/60">
-            🎭 Bandeja — escondidas dos jogadores até você colocar no mapa
+            <Icone nome="teatro" /> Bandeja — escondidas dos jogadores até você colocar no mapa
           </p>
           <div className="flex flex-wrap gap-2">
             {staged.map((t) => (
@@ -875,10 +876,10 @@ export function LibraryPanel({
     <>
       <FolderSelect value={item.folder} folders={folders} onChange={(p) => void moveToFolder(tableId, 'sceneLibrary', item.id, p)} />
       <button className="text-purple-400/70 hover:text-[color:var(--gold)]" title="Renomear" onClick={() => rename(item)}>
-        ✎
+        <Icone nome="lapis" />
       </button>
       <button className="text-red-400 hover:text-red-200" title="Apagar" onClick={() => remove(item)}>
-        ✕
+        <Icone nome="lixeira" />
       </button>
     </>
   )
@@ -896,7 +897,7 @@ export function LibraryPanel({
           }`}
         >
           <button className="flex min-w-0 items-center gap-1.5 truncate text-left text-purple-100 hover:text-purple-300" onClick={() => setEditing(item)}>
-            📖 <span className="truncate">{item.label}</span>
+            <Icone nome="livro" /> <span className="truncate">{item.label}</span>
             <span className="shrink-0 text-[10px] text-purple-400/50">
               {total} slide{total === 1 ? '' : 's'}
             </span>
@@ -933,7 +934,7 @@ export function LibraryPanel({
               className="text-purple-400 hover:text-purple-200"
               onClick={() => onAddToken({ label: item.label, imageUrl: item.imageUrl, kind }, { onBoard: false })}
             >
-              🎭
+              <Icone nome="teatro" />
             </button>
             {itemTools(item)}
           </span>
@@ -954,7 +955,7 @@ export function LibraryPanel({
           title={item.snapshot ? 'Abre a cena inteira, como foi guardada' : 'Item antigo: troca só a imagem do mapa'}
           onClick={() => onSwitch(openLibraryItem(scene, item))}
         >
-          🗺️ <span className="truncate">{item.label}</span>
+          <Icone nome="mapa" /> <span className="truncate">{item.label}</span>
         </button>
         <span className="flex shrink-0 flex-wrap items-center gap-1.5">
           {open ? <Badge tone="good">aberta</Badge> : <span className="text-[10px] text-purple-400/50">{item.snapshot ? 'cena completa' : 'só o mapa'}</span>}
@@ -976,7 +977,7 @@ export function LibraryPanel({
         <div className="flex flex-wrap items-center gap-1.5">
           {openItem && (
             <Button variant="primary" onClick={() => saveOver(openItem)} title={`Grava por cima de "${openItem.label}", sem criar outra entrada`}>
-              💾 Atualizar "{openItem.label}"
+              <ComIcone nome="salvar">Atualizar "{openItem.label}"</ComIcone>
             </Button>
           )}
           <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nome da cena" style={{ width: '10rem' }} className="text-xs" />

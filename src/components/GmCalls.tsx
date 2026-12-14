@@ -41,6 +41,7 @@ import { SKILLS } from '../data/skills'
 import { newId } from '../lib/id'
 import { ATTRIBUTE_KEYS, ATTRIBUTE_LABELS, type AttributeKey, type Character, type GameTable, type SceneToken } from '../types'
 import { Button, Card, Input, NumberInput, SectionTitle, Select, Textarea } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 const STATUS_LABEL: Record<GmCall['status'], string> = {
   aguardando: 'esperando o jogador',
@@ -368,8 +369,8 @@ export function GmCallsPanel({ table, characters }: { table: GameTable; characte
                     <option value="bom">a partir de Bom</option>
                     <option value="otimo">só no Ótimo</option>
                   </Select>
-                  <Button variant="ghost" onClick={() => setSpecials((l) => l.filter((_, j) => j !== i))}>
-                    ✕
+                  <Button variant="ghost" onClick={() => setSpecials((l) => l.filter((_, j) => j !== i))} title="Tirar">
+                    <Icone nome="fechar" />
                   </Button>
                 </div>
               ))}
@@ -471,7 +472,7 @@ export function GmCallsPanel({ table, characters }: { table: GameTable; characte
                     </Button>
                   )}
                   <Button variant="ghost" onClick={() => void deleteGmCall(table.id, c.id)} title="Apagar">
-                    ✕
+                    <Icone nome="lixeira" />
                   </Button>
                 </div>
               </div>
@@ -543,7 +544,7 @@ export function PlayerGmCalls({ table, character, uid }: { table: GameTable; cha
             <p className="text-sm font-semibold text-purple-100">{c.titulo}</p>
             {c.status === 'aguardando' && (
               <Button variant="primary" className="mt-1 controle-grande" onClick={() => void askToRollGmCall(table.id, c.id)} data-call-roll="">
-                🎲 Rolar
+                <ComIcone nome="dado">Rolar</ComIcone>
               </Button>
             )}
             {c.status === 'rolando' && <p className="text-xs text-purple-300/70">Rolando…</p>}

@@ -2,18 +2,24 @@ import { useEffect, useState } from 'react'
 import { listenLog } from '../lib/store'
 import type { LogEntry } from '../types'
 import { Card, SectionTitle } from './ui'
+import { ComIcone, type NomeDoIcone } from './Icone'
 
-const KIND_ICON: Record<LogEntry['kind'], string> = {
-  attribute_test: '🎲',
-  attack: '⚔️',
-  damage: '💥',
-  spell: '✨',
-  curse: '☠️',
-  note: '📜',
-  xp: '⭐',
-  hp: '❤️',
-  table: '🏰',
-  random_table: '🔮',
+const KIND_ICON: Record<LogEntry['kind'], NomeDoIcone> = {
+  attribute_test: 'dado',
+  attack: 'espadas',
+  damage: 'explosao',
+  spell: 'estrela',
+  curse: 'caveira',
+  note: 'pergaminho',
+  xp: 'estrela',
+  hp: 'coracao',
+  table: 'torre',
+  random_table: 'cristal',
+}
+
+/** Registros antigos começavam com um emoji; o ícone do tipo já faz esse papel. */
+function semEmojiNaFrente(text: string): string {
+  return text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')
 }
 
 function timeAgo(ts: number): string {
@@ -52,11 +58,11 @@ export function LogFeed({ tableId, compact = false }: { tableId: string; compact
           >
             <div className="flex items-center justify-between gap-2 text-xs text-purple-300/60">
               <span className="font-semibold text-purple-200">
-                {KIND_ICON[e.kind]} {e.actorName}
+                <ComIcone nome={KIND_ICON[e.kind]}>{e.actorName}</ComIcone>
               </span>
               <span>{timeAgo(e.ts)}</span>
             </div>
-            <p className="mt-0.5 text-purple-50">{e.summary}</p>
+            <p className="mt-0.5 text-purple-50">{semEmojiNaFrente(e.summary)}</p>
           </div>
         ))}
       </div>

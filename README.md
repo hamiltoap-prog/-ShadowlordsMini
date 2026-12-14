@@ -132,6 +132,9 @@ grupo — tudo num lugar só: fichas, dados, combate, mapa, chat e **call de voz
   de todos (Caverna, Masmorra, Catedral em ruínas, Templo, Salão, Túnel, Floresta, Vale).
   Sem servidor TURN: em redes muito fechadas (4G com CGNAT, rede de empresa) um par pode
   aparecer "sem conexão".
+- 🛡️ **Ícones próprios** no lugar dos emojis em todo o app (botões, abas, registro, ficha, loja,
+  tela de jogo): desenhos em SVG no mesmo estilo dourado do HUD, iguais em qualquer celular ou
+  computador. O emoji que o Mestre escolhe para um item da forja continua sendo dele
 - ⚡ **Criação rápida de criatura** (aba NPCs): uma ou várias fichas num clique — do Bestiário
   com a força **fraca** (Defesa −1, metade dos PV), **normal**, **forte** (Defesa +1, PV ×1,5,
   dano +1) ou **alfa** (Defesa +2, PV ×2, dano +2), ou uma criatura nova pela ameaça (Menor,
@@ -357,7 +360,7 @@ banco de dados em qualquer uma delas, já que tudo roda no navegador do jogador.
 5. O Mestre controla tudo pelo painel: fila de pedidos, NPCs e monstros do Bestiário, combate,
    tabelas aleatórias, loja (liberada só quando o grupo estiver num lugar de comércio) e
    rolagens secretas que ninguém mais vê.
-6. A **tela de jogo** (`🗺️ Tela de jogo`, abre em outra aba) mostra o mapa e os ícones, ocupando
+6. A **tela de jogo** (botão "Tela de jogo", abre em outra aba) mostra o mapa e os ícones, ocupando
    a janela toda. As **ferramentas** na barra de cima escolhem o que o clique faz: mover peças e
    navegar, marcar um ponto para todos, medir com a régua e — só o Mestre — ajustar o mapa
    (arrastar e dar zoom na imagem de fundo) ou pintar a névoa de guerra. Os painéis do Mestre:

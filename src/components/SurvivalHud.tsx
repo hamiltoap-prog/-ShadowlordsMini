@@ -1,6 +1,7 @@
 import { MAX_SUPPLY } from '../types'
 import type { SurvivalState, SurvivalTrack } from '../types'
 import { minutesLeft, trackRemaining } from '../lib/survival'
+import { Icone, type NomeDoIcone } from './Icone'
 
 /**
  * Painel fixo de fome e sede na tela de jogo — no espírito de HUD de jogo:
@@ -10,8 +11,8 @@ import { minutesLeft, trackRemaining } from '../lib/survival'
  */
 
 const TRACKS = {
-  food: { label: 'Comida', icon: '🍖', color: '#d9a441', empty: '#3a2a12' },
-  water: { label: 'Água', icon: '💧', color: '#4bb7d9', empty: '#0f2b36' },
+  food: { label: 'Comida', icon: 'comida' as NomeDoIcone, color: '#d9a441', empty: '#3a2a12' },
+  water: { label: 'Água', icon: 'gota' as NomeDoIcone, color: '#4bb7d9', empty: '#0f2b36' },
 } as const
 
 export type TrackKey = keyof typeof TRACKS
@@ -92,7 +93,7 @@ function TrackRow({
       <SupplyPie track={track} supply={data.supply} size={compact ? 38 : 46} onConsume={onConsume} />
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-purple-300/70">
-          {style.icon} {style.label}
+          <Icone nome={style.icon} /> {style.label}
           {data.supply === 0 && <span className="text-red-400">· sem estoque</span>}
         </span>
         <div className={`h-2 ${compact ? 'w-28' : 'w-40'} overflow-hidden rounded-full bg-black/60 ring-1 ring-black/40`}>

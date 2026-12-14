@@ -6,6 +6,7 @@ import type { ShopEntry } from '../lib/items'
 import { CUSTOM_ITEM_KIND_LABELS, RARITY_LABELS } from '../types'
 import type { CustomItem, CustomItemKind } from '../types'
 import { Badge, Button, Card, Input, SectionTitle, TabButton } from './ui'
+import { ComIcone, Icone, type NomeDoIcone } from './Icone'
 
 /**
  * Loja da mesa. Fica escondida até o Mestre liberar; quando ele abre, ela
@@ -16,10 +17,10 @@ import { Badge, Button, Card, Input, SectionTitle, TabButton } from './ui'
  * primeiro, marcados pela raridade e pelo selo de mágico).
  */
 
-const TABS: [CustomItemKind, string, string][] = [
-  ['weapon', '⚔️', 'Armas'],
-  ['armor', '🛡️', 'Armaduras'],
-  ['gear', '🎒', 'Equipamento'],
+const TABS: [CustomItemKind, NomeDoIcone, string][] = [
+  ['weapon', 'espadas', 'Armas'],
+  ['armor', 'escudo', 'Armaduras'],
+  ['gear', 'bolsa', 'Equipamento'],
 ]
 
 export function ShopPanel({
@@ -66,7 +67,9 @@ export function ShopPanel({
     return (
       <Card className="flex min-w-0 items-center justify-between gap-3 p-4">
         <div className="min-w-0">
-          <SectionTitle>🏪 Loja</SectionTitle>
+          <SectionTitle>
+            <ComIcone nome="moeda">Loja</ComIcone>
+          </SectionTitle>
           <p className="mt-1 text-xs text-purple-300/50">
             Fechada. O Mestre abre quando o grupo chegar a um lugar de comércio.
           </p>
@@ -91,14 +94,16 @@ export function ShopPanel({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <SectionTitle>🏪 Loja aberta</SectionTitle>
+          <SectionTitle>
+          <ComIcone nome="moeda">Loja aberta</ComIcone>
+        </SectionTitle>
           <p className="mt-0.5 text-[11px] text-emerald-300/80">O Mestre liberou as compras.</p>
         </div>
         <span
           className="flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--gold-dark)] bg-black/30 px-3 py-1 text-sm tabular-nums text-[color:var(--gold-bright)]"
           title="Suas moedas"
         >
-          💰 {gold}
+          <Icone nome="moeda" /> {gold}
         </span>
       </div>
 
@@ -109,7 +114,9 @@ export function ShopPanel({
           <TabButton key={key} active={tab === key} onClick={() => setTab(key)} className="shrink-0">
             {/* Ícone e contador ficam para telas maiores: no celular eram eles
                 que empurravam a terceira aba para fora. */}
-            <span className="mr-1 hidden sm:inline">{icon}</span>
+            <span className="mr-1 hidden sm:inline">
+              <Icone nome={icon} />
+            </span>
             {label}
             <span className="ml-1 hidden text-[10px] text-purple-400/60 sm:inline">{counts[key]}</span>
           </TabButton>
@@ -190,7 +197,7 @@ export function ShopPanel({
                   className={`text-sm tabular-nums ${canAfford ? 'text-[color:var(--gold)]' : 'text-red-400/80'}`}
                   data-price=""
                 >
-                  💰 {i.custo}
+                  <Icone nome="moeda" /> {i.custo}
                 </span>
                 <Button
                   variant="primary"

@@ -5,6 +5,7 @@ import { listenStoryShow, setStoryShow, updateStoryShow } from '../../lib/store'
 import type { SceneLibraryItem, StoryShow } from '../../types'
 import { Button, Select } from '../ui'
 import { ShowStage } from './Stage'
+import { Icone } from '../Icone'
 
 /**
  * Modo apresentação na sessão.
@@ -128,7 +129,7 @@ export function StoryOverlay({
         data-story-minimized=""
       >
         <span>
-          📖 {show.title} · slide {index + 1}/{total} na tela dos jogadores
+          <Icone nome="livro" /> {show.title} · slide {index + 1}/{total} na tela dos jogadores
         </span>
         <button className="text-[color:var(--gold)] hover:text-white" onClick={() => setMinimized(false)}>
           abrir
@@ -166,7 +167,7 @@ export function StoryOverlay({
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-[color:var(--gold)]">
-              📖 {show.title}
+              <Icone nome="livro" /> {show.title}
               <Select
                 value={index}
                 onChange={(e) => go({ index: Number(e.target.value), step: 0 })}
@@ -215,7 +216,7 @@ export function StoryOverlay({
       ) : (
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 bg-black px-3 py-1.5 text-[11px] text-[color:var(--gold)]/70">
           <span>
-            📖 {show.title} · {index + 1}/{total}
+            <Icone nome="livro" /> {show.title} · {index + 1}/{total}
           </span>
           <span>o Mestre está contando a história</span>
         </div>

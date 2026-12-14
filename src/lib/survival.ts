@@ -127,7 +127,7 @@ export function computeSurvivalEffects(
 
   if (damage > 0 && characterUpdates.some((u) => u.patch.hp)) {
     const motivo = hungry && thirsty ? 'fome e sede' : hungry ? 'fome' : 'sede'
-    logs.push(`🥣 O grupo perdeu ${damage} PV por ${motivo}.`)
+    logs.push(`O grupo perdeu ${damage} PV por ${motivo}.`)
   }
 
   return {

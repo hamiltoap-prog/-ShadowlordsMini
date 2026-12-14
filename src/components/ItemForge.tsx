@@ -27,6 +27,7 @@ import type {
   ItemRarity,
 } from '../types'
 import { Badge, Button, Card, Input, SectionTitle, Select, TabButton, NumberInput } from './ui'
+import { ComIcone, Icone } from './Icone'
 
 /**
  * Forja de itens do Mestre: armas, armaduras e equipamentos próprios da
@@ -96,7 +97,9 @@ export function ItemForge({ table, characters }: { table: GameTable; characters:
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionTitle>🔨 Forja de Itens</SectionTitle>
+        <SectionTitle>
+          <ComIcone nome="martelo">Forja de Itens</ComIcone>
+        </SectionTitle>
         {!draft && (
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(CUSTOM_ITEM_KIND_LABELS) as CustomItemKind[]).map((k) => (
@@ -158,13 +161,17 @@ function ItemRow({
   return (
     <div data-item={item.name} className="flex flex-col gap-1.5 rounded-lg border border-purple-900/40 bg-black/20 p-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-lg">{item.icon || (item.kind === 'weapon' ? '⚔️' : item.kind === 'armor' ? '🛡️' : '🎒')}</span>
+        <span className="text-lg">
+          {item.icon || <Icone nome={item.kind === 'weapon' ? 'espadas' : item.kind === 'armor' ? 'escudo' : 'bolsa'} />}
+        </span>
         <span className={`text-sm font-semibold ${RARITY_STYLE[item.rarity]}`}>{item.name}</span>
         {item.magical && <Badge tone="good">mágico</Badge>}
         <Badge>{RARITY_LABELS[item.rarity]}</Badge>
         <Badge>{CUSTOM_ITEM_KIND_LABELS[item.kind]}</Badge>
         {entry.extra && <span className="text-xs text-purple-300/70">{entry.extra}</span>}
-        <span className="text-xs text-[color:var(--gold)]">💰 {item.custo}</span>
+        <span className="text-xs text-[color:var(--gold)]">
+          <Icone nome="moeda" /> {item.custo}
+        </span>
         <label className="flex items-center gap-1 text-xs text-purple-300/70">
           <input type="checkbox" checked={item.inShop} onChange={onToggleShop} />
           na loja
@@ -182,7 +189,11 @@ function ItemRow({
       )}
       {item.description && <p className="text-xs text-purple-300/60">{item.description}</p>}
       {entry.note && !item.description && <p className="text-xs text-purple-300/50">{entry.note}</p>}
-      {details && <p className="text-xs text-[color:var(--gold)]/80">✦ {details}</p>}
+      {details && (
+        <p className="text-xs text-[color:var(--gold)]/80">
+          <Icone nome="estrela" /> {details}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5">
         <Select value={target} onChange={(e) => setTarget(e.target.value)} className="w-auto text-xs">
@@ -272,7 +283,7 @@ function ItemForm({
           ))}
         </Select>
         <label className="flex items-center gap-1.5 text-sm text-purple-200">
-          💰
+          <Icone nome="moeda" titulo="Preço" />
           <NumberInput
             min={0}
             value={draft.custo}
@@ -377,7 +388,7 @@ function ItemForm({
       <div className="flex flex-col gap-2 border-t border-purple-900/30 pt-2">
         <label className="flex items-center gap-2 text-sm text-purple-100">
           <input type="checkbox" checked={draft.magical} onChange={(e) => patch({ magical: e.target.checked })} />
-          ✦ Item mágico
+          <ComIcone nome="estrela">Item mágico</ComIcone>
         </label>
         {draft.magical && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-purple-200">

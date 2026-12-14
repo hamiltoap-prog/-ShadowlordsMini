@@ -3,6 +3,7 @@ import { awardXp } from '../lib/actions'
 import { updateCharacter } from '../lib/store'
 import type { Character } from '../types'
 import { Button, Input, NumberInput } from './ui'
+import { ComIcone } from './Icone'
 
 /**
  * XP pelas mãos do Mestre (Pontos de Experiência, pág. 63): ele dá XP ao fim
@@ -99,7 +100,9 @@ export function GroupXpAward({ tableId, characters }: { tableId: string; charact
 
   return (
     <div className="flex flex-col gap-2 border-t border-purple-900/30 pt-3" data-group-xp="">
-      <p className="text-xs uppercase tracking-[0.12em] text-[color:var(--gold)]/80">⭐ Dar XP</p>
+      <p className="text-xs uppercase tracking-[0.12em] text-[color:var(--gold)]/80">
+          <ComIcone nome="estrela">Dar XP</ComIcone>
+        </p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <NumberInput min={1} value={amount} onChange={setAmount} style={{ width: '4.5rem' }} data-group-xp-amount="" />
         <Input

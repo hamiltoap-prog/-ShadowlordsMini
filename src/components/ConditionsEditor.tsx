@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { newId } from '../lib/id'
 import type { CharacterCondition } from '../types'
 import { Badge, Button, Input } from './ui'
+import { Icone } from './Icone'
 
 const COMMON_CONDITIONS = [
   'Envenenado',
@@ -40,7 +41,9 @@ export function ConditionsEditor({
         <div className="flex flex-wrap gap-1.5">
           {conditions.map((c) => (
             <button key={c.id} onClick={() => remove(c.id)} title="Clique para remover">
-              <Badge tone="bad">⚠ {c.label} ✕</Badge>
+              <Badge tone="bad">
+                <Icone nome="alerta" /> {c.label} <Icone nome="fechar" />
+              </Badge>
             </button>
           ))}
         </div>

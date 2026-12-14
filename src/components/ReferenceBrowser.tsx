@@ -32,6 +32,7 @@ import type { GameTable } from '../types'
 import { Badge, Button, Card, SectionTitle } from './ui'
 import { InfoButton } from './InfoButton'
 import { Portrait } from './Portrait'
+import { ComIcone } from './Icone'
 
 function rollTableResult(t: RollTable): { text: string; rolled: string; dice: number[] } {
   if (t.dice === '1d66') {
@@ -61,7 +62,9 @@ function RollTableButton({ table, tableDef, actorName }: { table: GameTable; tab
     <div className="flex flex-col gap-1 rounded-lg border border-purple-900/30 bg-black/20 p-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-purple-200">{tableDef.title}</span>
-        <Button onClick={go}>🔮 Rolar</Button>
+        <Button onClick={go}>
+          <ComIcone nome="cristal">Rolar</ComIcone>
+        </Button>
       </div>
       {last && <p className="text-xs text-purple-300/70">→ {last}</p>}
     </div>
@@ -102,7 +105,7 @@ export function ReferenceBrowser({ table, actorName }: { table: GameTable; actor
         <SectionTitle>Tabelas Aleatórias</SectionTitle>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={rollOracle}>
-            🔮 Consultar Oráculo (Sim/Não)
+            <ComIcone nome="cristal">Consultar Oráculo (Sim/Não)</ComIcone>
           </Button>
         </div>
         <p className="mt-1 text-xs uppercase text-purple-400/60">Tesouros</p>

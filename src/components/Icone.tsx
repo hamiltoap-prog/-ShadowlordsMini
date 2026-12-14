@@ -30,17 +30,14 @@ function estrela(cx: number, cy: number, pontas: number, rExt: number, rInt: num
 
 const traco = (largura: number, cor = P) => ({ stroke: cor, strokeWidth: largura, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const })
 
-/** Kunai de pé, centrada em x=16 — base das kunais cruzadas. A guarda
- * pontuda é o que faz ler "arma" e não "tesoura". */
-const kunai = (
+/** Espada de pé, centrada em x=16 — base das espadas cruzadas. */
+const espada = (
   <>
-    <polygon fill={B} points="16,0.6 19.2,8.4 17.3,17.2 14.7,17.2 12.8,8.4" />
-    <path d="M16 3.5 V13" {...traco(1.1)} />
-    <polygon fill={B} points="9.8,18.4 16,16.6 22.2,18.4 16,20.2" />
-    <rect fill={B} x="14.7" y="19.4" width="2.6" height="7" />
-    <path d="M14.7 21.6 H17.3 M14.7 24 H17.3" {...traco(0.9)} />
-    <circle fill={B} cx="16" cy="28.6" r="2.5" />
-    <circle fill={P} cx="16" cy="28.6" r="1.2" />
+    <polygon fill={B} points="16,0.5 18.3,4 18.3,19.5 13.7,19.5 13.7,4" />
+    <path d="M16 4.5 V18" {...traco(1)} />
+    <rect fill={B} x="9" y="19" width="14" height="2.8" rx="1.2" />
+    <rect fill={B} x="14.6" y="21.6" width="2.8" height="6.4" />
+    <circle fill={B} cx="16" cy="29.4" r="2.2" />
   </>
 )
 
@@ -164,7 +161,7 @@ const ICONES = {
       <polygon fill={P} points="14.9,20.5 17.1,20.5 18.2,26 13.8,26" />
     </>
   ),
-  /** Máscara de raposa — efeitos de voz. */
+  /** Máscara com chifres — efeitos de voz, demônios, teatro. */
   mascara: (
     <>
       <path fill={B} d="M4.8 2 L11.5 9.6 Q16 8.2 20.5 9.6 L27.2 2 L27.6 15 Q27.6 25.2 16 30.8 Q4.4 25.2 4.4 15Z" />
@@ -211,11 +208,11 @@ const ICONES = {
       <circle fill={P} cx="22" cy="13.3" r="1.9" />
     </>
   ),
-  /** Kunais cruzadas — combate. */
+  /** Espadas cruzadas — combate. */
   espadas: (
     <>
-      <g transform="translate(16 13.5) rotate(42) scale(0.9) translate(-16 -11)">{kunai}</g>
-      <g transform="translate(16 13.5) rotate(-42) scale(0.9) translate(-16 -11)">{kunai}</g>
+      <g transform="translate(16 13.5) rotate(42) scale(0.9) translate(-16 -11)">{espada}</g>
+      <g transform="translate(16 13.5) rotate(-42) scale(0.9) translate(-16 -11)">{espada}</g>
     </>
   ),
   alerta: (
@@ -248,18 +245,7 @@ const ICONES = {
       <polygon fill={B} points={estrela(16, 16, 4, 8, 1.8, 45)} />
     </>
   ),
-  torii: (
-    <>
-      <path fill={B} d="M1.5 5.5 Q16 9.5 30.5 5.5 L29.6 10 Q16 12.6 2.4 10Z" />
-      <rect fill={B} x="4.5" y="13.4" width="23" height="2.6" />
-      <rect fill={B} x="7.4" y="9" width="3" height="21" />
-      <rect fill={B} x="21.6" y="9" width="3" height="21" />
-      <rect fill={B} x="14.6" y="10.5" width="2.8" height="3.4" />
-      <rect fill={B} x="6.2" y="28.6" width="5.4" height="2" />
-      <rect fill={B} x="20.4" y="28.6" width="5.4" height="2" />
-    </>
-  ),
-  /** Moeda furada — ryo. */
+  /** Moeda — moedas, loja. */
   moeda: (
     <>
       <circle fill={B} cx="16" cy="16" r="14.2" />
@@ -330,7 +316,7 @@ const ICONES = {
   ),
   setasH: <polygon fill={B} points="1,16 8.5,8.5 8.5,13.4 23.5,13.4 23.5,8.5 31,16 23.5,23.5 23.5,18.6 8.5,18.6 8.5,23.5" />,
   setasV: <polygon fill={B} points="16,1 23.5,8.5 18.6,8.5 18.6,23.5 23.5,23.5 16,31 8.5,23.5 13.4,23.5 13.4,8.5 8.5,8.5" />,
-  /** Pergaminho — jutsus. */
+  /** Pergaminho — feitiços, regras, tabelas. */
   pergaminho: (
     <>
       <rect fill={B} x="7" y="4" width="18" height="24" />
@@ -340,26 +326,7 @@ const ICONES = {
       <path d="M11 12 H21 M11 15.8 H21 M11 19.6 H17.5" {...traco(1.5)} />
     </>
   ),
-  /** Shuriken — o jogador, o ninja. */
-  shuriken: (
-    <>
-      <path
-        fill={B}
-        d="M16 0.8 L19.2 11.2 Q20.8 12.4 21 12.8 L31.2 16 L20.8 19.2 Q19.6 20.8 19.2 21 L16 31.2 L12.8 20.8 Q11.2 19.6 11 19.2 L0.8 16 L11.2 12.8 Q12.4 11.2 12.8 11 Z"
-        transform="rotate(12 16 16)"
-      />
-      <circle fill={P} cx="16" cy="16" r="3" />
-      <circle cx="16" cy="16" r="6.2" {...traco(1.1)} />
-    </>
-  ),
-  /** Espiral — chakra, o ninja (atributos, elementos, experiência). */
-  espiral: (
-    <path
-      d="M16 16 m0 -2.2 a2.2 2.2 0 1 1 -2.2 2.2 a4.4 4.4 0 0 1 4.4 -4.4 a6.6 6.6 0 0 1 6.6 6.6 a8.8 8.8 0 0 1 -8.8 8.8 a11 11 0 0 1 -11 -11 a13.2 13.2 0 0 1 13.2 -13.2"
-      {...traco(2.7, B)}
-    />
-  ),
-  /** Bolsa ninja — itens. */
+  /** Bolsa — itens, mochila. */
   bolsa: (
     <>
       <path fill={B} d="M9.5 9.5 Q5.5 14.5 5.5 20.5 Q5.5 30 16 30 Q26.5 30 26.5 20.5 Q26.5 14.5 22.5 9.5Z" />
@@ -438,6 +405,249 @@ const ICONES = {
     </>
   ),
   voltar: <polygon fill={B} points="2,16 13.5,4.5 13.5,11.5 30,11.5 30,20.5 13.5,20.5 13.5,27.5" />,
+  /* ----- Shadowlords: o cenário ----- */
+  /** Escudo — Defesa, proteção. */
+  escudo: (
+    <>
+      <path fill={B} d="M16 1.5 L28.5 6 V15 Q28.5 25.5 16 30.8 Q3.5 25.5 3.5 15 V6Z" />
+      <path d="M16 5 V27 M7 14 H25" {...traco(1.6)} />
+    </>
+  ),
+  /** Coroa — Mestre, chefe, alfa. */
+  coroa: (
+    <>
+      <polygon fill={B} points="2.5,9 9.5,16 16,4.5 22.5,16 29.5,9 27,25 5,25" />
+      <rect fill={B} x="5" y="26.4" width="22" height="3" rx="1" />
+      <circle fill={P} cx="16" cy="19.5" r="2" />
+      <circle fill={B} cx="2.5" cy="8" r="2" />
+      <circle fill={B} cx="16" cy="3.5" r="2" />
+      <circle fill={B} cx="29.5" cy="8" r="2" />
+    </>
+  ),
+  /** Caveira — morte, mortos-vivos, perigo mortal. */
+  caveira: (
+    <>
+      <path fill={B} d="M16 2 Q28 2 28 14 Q28 19.5 23.5 21.8 V26.5 H8.5 V21.8 Q4 19.5 4 14 Q4 2 16 2Z" />
+      <circle fill={P} cx="11" cy="13.5" r="3.6" />
+      <circle fill={P} cx="21" cy="13.5" r="3.6" />
+      <polygon fill={P} points="16,17.5 18,21.2 14,21.2" />
+      <path d="M12.5 23 V26.5 M16 23 V26.5 M19.5 23 V26.5" {...traco(1.3)} />
+      <rect fill={B} x="9.5" y="27.5" width="13" height="3" rx="1.2" />
+    </>
+  ),
+  /** Frasco — poção, cura, itens mágicos. */
+  pocao: (
+    <>
+      <rect fill={B} x="12" y="1.5" width="8" height="3.4" rx="1" />
+      <path fill={B} d="M13 5 H19 V11 Q27 14.5 27 21.5 Q27 30.5 16 30.5 Q5 30.5 5 21.5 Q5 14.5 13 11Z" />
+      <path fill={P} d="M8 21 Q16 17.5 24 21 Q24 27.5 16 27.5 Q8 27.5 8 21Z" />
+      <circle fill={B} cx="13" cy="23" r="1.4" />
+      <circle fill={B} cx="18.5" cy="24.5" r="1" />
+    </>
+  ),
+  /** Torre — loja, fortaleza, cena fixa. */
+  torre: (
+    <>
+      <polygon fill={B} points="6,2 10,2 10,5 14,5 14,2 18,2 18,5 22,5 22,2 26,2 26,10 23,12 23,30.5 9,30.5 9,12 6,10" />
+      <path fill={P} d="M13 30.5 V23.5 Q16 20 19 23.5 V30.5Z" />
+      <rect fill={P} x="14.6" y="13" width="2.8" height="5" rx="1.2" />
+    </>
+  ),
+  /** Bola de cristal — feitiçaria, oráculo, segredo do Mestre. */
+  cristal: (
+    <>
+      <circle fill={B} cx="16" cy="13.5" r="11.5" />
+      <path d="M10 9.5 A7 7 0 0 1 15 6" {...traco(2)} />
+      <polygon fill={B} points="7,25 25,25 28,30.8 4,30.8" />
+      <polygon fill={P} points="20.5,13 22,16 25,17.5 22,19 20.5,22 19,19 16,17.5 19,16" transform="translate(-3 -4)" />
+    </>
+  ),
+  /** Gota — sangue, PV, sede. */
+  gota: (
+    <>
+      <path fill={B} d="M16 1.5 C20 9 26 14 26 20.5 A10 10 0 0 1 6 20.5 C6 14 12 9 16 1.5Z" />
+      <path d="M10.5 21 A5.5 5.5 0 0 0 14.5 26" {...traco(1.8)} />
+    </>
+  ),
+  /** Coração — vida, cura, doar PV. */
+  coracao: <path fill={B} d="M16 29.5 L4.2 17.6 A7.3 7.3 0 0 1 16 7.5 A7.3 7.3 0 0 1 27.8 17.6Z" />,
+  /** Pernil — comida, fome. */
+  comida: (
+    <>
+      <path fill={B} d="M18.5 2.5 Q29.5 2.5 29.5 13.5 Q29.5 21 21 21 L13.5 21 L13.5 13.5 Q13.5 2.5 18.5 2.5Z" transform="rotate(45 21.5 12)" />
+      <rect fill={B} x="5" y="20" width="4" height="9" rx="1" transform="rotate(45 7 24.5)" />
+      <circle fill={B} cx="4" cy="26" r="2.6" />
+      <circle fill={B} cx="6" cy="28" r="2.6" />
+    </>
+  ),
+  /** Chapéu de mago — feitiçaria, ocultismo. */
+  mago: (
+    <>
+      <polygon fill={B} points="19,1.5 25,22 7,22 13,8" />
+      <path fill={B} d="M1.5 24.5 Q16 19 30.5 24.5 Q16 31 1.5 24.5Z" />
+      <path d="M9.5 17 Q16 19.5 23 17" {...traco(1.8)} />
+      <polygon fill={P} points={estrela(16.5, 12, 5, 2.4, 1)} />
+    </>
+  ),
+  /** Ampulheta — tempo, rodadas, espera. */
+  ampulheta: (
+    <>
+      <rect fill={B} x="5" y="1.5" width="22" height="3" rx="1" />
+      <rect fill={B} x="5" y="27.5" width="22" height="3" rx="1" />
+      <path fill={B} d="M7.5 4.5 H24.5 Q24.5 12 17.8 16 Q24.5 20 24.5 27.5 H7.5 Q7.5 20 14.2 16 Q7.5 12 7.5 4.5Z" />
+      <path fill={P} d="M10.5 7 H21.5 Q21 11.5 16 14 Q11 11.5 10.5 7Z" />
+      <polygon fill={P} points="16,20 21,25.5 11,25.5" />
+    </>
+  ),
+  /** Martelo — forja, criar itens. */
+  martelo: (
+    <>
+      <rect fill={B} x="4" y="3" width="15" height="9" rx="1.2" transform="rotate(-35 11.5 7.5)" />
+      <rect fill={B} x="14" y="9" width="3.6" height="22" rx="1.4" transform="rotate(-35 15.8 20)" />
+    </>
+  ),
+  /** Adaga — arma, ataque. */
+  adaga: (
+    <g transform="rotate(45 16 16)">
+      <polygon fill={B} points="16,0.5 19,6 19,19.5 13,19.5 13,6" />
+      <path d="M16 6 V18" {...traco(1)} />
+      <rect fill={B} x="8.5" y="19" width="15" height="3" rx="1.2" />
+      <rect fill={B} x="14.4" y="21.8" width="3.2" height="7" />
+      <circle fill={B} cx="16" cy="30" r="1.8" />
+    </g>
+  ),
+  /** Alvo — mirar, alvos, localizar. */
+  alvo: (
+    <>
+      <circle fill={B} cx="16" cy="16" r="14.5" />
+      <circle fill={P} cx="16" cy="16" r="11" />
+      <circle fill={B} cx="16" cy="16" r="7.6" />
+      <circle fill={P} cx="16" cy="16" r="4.4" />
+      <circle fill={B} cx="16" cy="16" r="2" />
+    </>
+  ),
+  /** Explosão — dano, acerto forte. */
+  explosao: <polygon fill={B} points={estrela(16, 16, 9, 15.5, 7.5, 8)} />,
+  /** Aperto de mãos — doar, negociar, acordo. */
+  aperto: (
+    <>
+      <path fill={B} d="M1 12 L8 8 L15 11 L12 14 Q11 17 14.5 16.5 L19 13 L28 20 Q29 22.5 26.5 23 L23.5 21 L25 23.5 Q24.5 26 22 25 L20 23.5 L20.8 25.5 Q19.8 27.5 17.5 26.5 L14 24 L9 20 L1 21Z" />
+      <path fill={B} d="M31 12 L24 8 L18 10 L28.5 18.5 L31 18.5Z" />
+    </>
+  ),
+  /** Lábios selados — segredo, rolagem secreta, calar. */
+  segredo: (
+    <>
+      <path fill={B} d="M2 16 Q8 8 16 12 Q24 8 30 16 Q24 25 16 25 Q8 25 2 16Z" />
+      <path d="M4 16 Q16 19 28 16" {...traco(1.8)} />
+      <rect fill={B} x="14" y="1.5" width="4" height="29" rx="2" transform="rotate(20 16 16)" />
+    </>
+  ),
+  /** Celular — controle do Mestre, tela pequena. */
+  celular: (
+    <>
+      <rect fill={B} x="8" y="1.5" width="16" height="29" rx="3" />
+      <rect fill={P} x="10.5" y="5" width="11" height="19" rx="1" />
+      <circle fill={P} cx="16" cy="27.2" r="1.5" />
+    </>
+  ),
+  /** Névoa — névoa de guerra, esconder. */
+  nevoa: (
+    <>
+      <path d="M3 9 Q9 5 16 9 T29 9 M3 16 Q9 12 16 16 T29 16 M3 23 Q9 19 16 23 T29 23" {...traco(3.2, B)} />
+    </>
+  ),
+  /** Disquete — salvar. */
+  salvar: (
+    <>
+      <path fill={B} d="M2.5 2.5 H24 L29.5 8 V29.5 H2.5Z" />
+      <rect fill={P} x="8" y="2.5" width="13" height="8" />
+      <rect fill={B} x="16.5" y="4" width="3" height="5" />
+      <rect fill={P} x="7" y="16.5" width="18" height="10" rx="1" />
+    </>
+  ),
+  /** Sino — avisos, pedidos. */
+  sino: (
+    <>
+      <path fill={B} d="M16 2.5 Q24.5 2.5 24.5 13 V20 L28 25 H4 L7.5 20 V13 Q7.5 2.5 16 2.5Z" />
+      <circle fill={B} cx="16" cy="28" r="3" />
+    </>
+  ),
+  /** Lixeira — apagar. */
+  lixeira: (
+    <>
+      <rect fill={B} x="3" y="5" width="26" height="3.4" rx="1" />
+      <rect fill={B} x="12" y="1.5" width="8" height="3.6" rx="1" />
+      <path fill={B} d="M6 10 H26 L24 30.5 H8Z" />
+      <path d="M12 14 V26 M16 14 V26 M20 14 V26" {...traco(1.8)} />
+    </>
+  ),
+  /** Avião de papel — enviar. */
+  enviar: <polygon fill={B} points="1.5,15 30.5,2 22,30 15,19.5 26,6 12.5,17.5" />,
+  /** Seta saindo da caixa — abrir em outra aba. */
+  abrirFora: (
+    <>
+      <path d="M13 5 H5 V27 H27 V19" {...traco(3, B)} />
+      <polygon fill={B} points="18,2 30,2 30,14 25.8,9.8 15.5,20 12,16.5 22.2,6.2" />
+    </>
+  ),
+  /** Camadas — biblioteca de cenas, pilha. */
+  camadas: (
+    <>
+      <polygon fill={B} points="16,2 30.5,9.5 16,17 1.5,9.5" />
+      <path d="M2.5 16 L16 23 L29.5 16 M2.5 22.5 L16 29.5 L29.5 22.5" {...traco(2.8, B)} />
+    </>
+  ),
+  /** Pessoa — um personagem, o jogador. */
+  pessoa: (
+    <>
+      <circle fill={B} cx="16" cy="9" r="6.6" />
+      <path fill={B} d="M3.5 30.5 Q3.5 18 16 18 Q28.5 18 28.5 30.5Z" />
+    </>
+  ),
+  /** Ficha — folha com linhas. */
+  ficha: (
+    <>
+      <path fill={B} d="M5 1.5 H21 L27 7.5 V30.5 H5Z" />
+      <path d="M9.5 12 H22.5 M9.5 17 H22.5 M9.5 22 H22.5 M9.5 27 H17" {...traco(1.8)} />
+    </>
+  ),
+  /** Lua nova / escuridão — escurecer. */
+  escuro: (
+    <>
+      <circle fill={B} cx="16" cy="16" r="14" />
+      <circle fill={P} cx="16" cy="16" r="10.5" />
+      <path fill={B} d="M16 5.5 A10.5 10.5 0 0 1 16 26.5 A14 14 0 0 0 16 5.5Z" />
+    </>
+  ),
+  /** Lanterna — luz carregada pelo personagem. */
+  lanterna: (
+    <>
+      <path d="M11 6 Q11 1.5 16 1.5 Q21 1.5 21 6" {...traco(2.2, B)} />
+      <rect fill={B} x="8" y="6" width="16" height="3.5" rx="1" />
+      <path fill={B} d="M9.5 9.5 H22.5 L21 26.5 H11Z" />
+      <path fill={P} d="M16 23 C13 23 12.5 20.5 13.6 18.4 C14.5 16.8 15.4 15.6 15.5 13 C17.5 15 19.2 17.2 18.8 20.2 C18.5 22 17.5 23 16 23Z" />
+      <rect fill={B} x="8" y="26.5" width="16" height="3.5" rx="1" />
+    </>
+  ),
+  /** Joia — tesouro, gemas. */
+  joia: (
+    <>
+      <polygon fill={B} points="8,3 24,3 30.5,11 16,30 1.5,11" />
+      <path d="M1.5 11 H30.5 M8 3 L11.5 11 L16 30 M24 3 L20.5 11 L16 30 M11.5 11 L16 3 L20.5 11" {...traco(1.3)} />
+    </>
+  ),
+  /** Teatro — modo história, apresentação. */
+  teatro: (
+    <>
+      <path fill={B} d="M2 3 H18 V12 Q18 22 10 24 Q2 22 2 12Z" />
+      <path d="M5 8.5 L8.5 8.5 M11.5 8.5 L15 8.5" {...traco(2.2)} />
+      <path d="M5.5 15 Q10 19 14.5 15" {...traco(1.8)} />
+      <path fill={B} d="M14 10 H30 V19 Q30 29 22 31 Q14 29 14 19Z" />
+      <path d="M17.5 15.5 L21 15.5 M23 15.5 L26.5 15.5" {...traco(2.2)} />
+      <path d="M17.5 25 Q22 21 26.5 25" {...traco(1.8)} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type NomeDoIcone = keyof typeof ICONES

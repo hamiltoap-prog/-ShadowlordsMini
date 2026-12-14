@@ -23,6 +23,7 @@ import { SurvivalControls } from '../components/SurvivalControls'
 import { SurvivalHud } from '../components/SurvivalHud'
 import type { TrackKey } from '../components/SurvivalHud'
 import { Badge, Button, TabButton } from '../components/ui'
+import { ComIcone, Icone, type NomeDoIcone } from '../components/Icone'
 import { CreatureImage } from '../components/Portrait'
 import { KIND_STYLE } from '../lib/sceneStyle'
 import { useAuth } from '../hooks/useAuth'
@@ -478,7 +479,7 @@ export function ScenePage() {
         await updateTable(tableId, { combatOrder: order, combatTurnIndex: Math.min(table.combatTurnIndex, Math.max(0, order.length - 1)) })
       }
       await deleteNPCs(tableId, dead)
-      await logNote({ tableId, actorName: 'Mestre', actorType: 'gm' }, `☠️ ${names.join(', ')} ${names.length > 1 ? 'caíram e saíram' : 'caiu e saiu'} de cena.`, 'table')
+      await logNote({ tableId, actorName: 'Mestre', actorType: 'gm' }, `${names.join(', ')} ${names.length > 1 ? 'caíram e saíram' : 'caiu e saiu'} de cena.`, 'table')
     })().catch((err) => {
       console.error('Erro na faxina dos encontros', err)
       dead.forEach((id) => cleaningRef.current.delete(id))
@@ -1051,16 +1052,16 @@ export function ScenePage() {
     )
     .join(', ')
 
-  const tools: [Tool, string, string][] = [
-    ['mover', '✋ Mover', 'Arrastar peças e navegar pelo mapa'],
-    ['marcar', '📍 Marcar', 'Clique no mapa para chamar a atenção de todos para um ponto (Alt + clique também marca)'],
-    ['regua', '📏 Régua', 'Arraste de um ponto a outro para medir em quadrados'],
+  const tools: [Tool, NomeDoIcone, string, string][] = [
+    ['mover', 'mao', 'Mover', 'Arrastar peças e navegar pelo mapa'],
+    ['marcar', 'pino', 'Marcar', 'Clique no mapa para chamar a atenção de todos para um ponto (Alt + clique também marca)'],
+    ['regua', 'regua', 'Régua', 'Arraste de um ponto a outro para medir em quadrados'],
     ...(isGM
       ? ([
-          ['mapa', '🖼️ Ajustar mapa', 'Arraste e role para enquadrar a imagem — as peças e a névoa vão junto'],
-          ['revelar', '🔦 Revelar', 'Pinte o que o grupo já explorou'],
-          ['esconder', '🌫️ Esconder', 'Volte a esconder uma área'],
-        ] as [Tool, string, string][])
+          ['mapa', 'imagem', 'Ajustar mapa', 'Arraste e role para enquadrar a imagem — as peças e a névoa vão junto'],
+          ['revelar', 'lanterna', 'Revelar', 'Pinte o que o grupo já explorou'],
+          ['esconder', 'nevoa', 'Esconder', 'Volte a esconder uma área'],
+        ] as [Tool, NomeDoIcone, string, string][])
       : []),
   ]
 
@@ -1152,9 +1153,15 @@ export function ScenePage() {
         <span className="font-serif text-purple-100">{table.name}</span>
         {!showWaitingScreen && (
           <>
-            <Badge>{timeOfDay === 'day' ? '🌇 Dia' : '🌑 Noite'}</Badge>
-            <Badge tone={locationLit ? 'good' : 'bad'}>{locationLit ? '💡 Iluminado' : '🌑 Sem luz'}</Badge>
-            {table.combatActive && <Badge tone="bad">⚔️ Combate</Badge>}
+            <Badge>{timeOfDay === 'day' ? <ComIcone nome="sol">Dia</ComIcone> : <ComIcone nome="lua">Noite</ComIcone>}</Badge>
+            <Badge tone={locationLit ? 'good' : 'bad'}>
+              {locationLit ? <ComIcone nome="chama">Iluminado</ComIcone> : <ComIcone nome="escuro">Sem luz</ComIcone>}
+            </Badge>
+            {table.combatActive && (
+              <Badge tone="bad">
+                <ComIcone nome="espadas">Combate</ComIcone>
+              </Badge>
+            )}
             <SceneAudioBar
               mode="bar"
               isGM={isGM}
@@ -1174,7 +1181,7 @@ export function ScenePage() {
 
         {!showWaitingScreen && (
           <div className="ml-auto flex flex-wrap items-center gap-1.5" data-scene-tools="">
-            {tools.map(([key, label, hint]) => (
+            {tools.map(([key, icon, label, hint]) => (
               <Button
                 key={key}
                 title={hint}
@@ -1183,7 +1190,7 @@ export function ScenePage() {
                 className="px-2.5 py-1 text-xs"
                 onClick={() => setTool(key)}
               >
-                {label}
+                <ComIcone nome={icon}>{label}</ComIcone>
               </Button>
             ))}
             {isGM && (tool === 'revelar' || tool === 'esconder') && (
@@ -1203,7 +1210,11 @@ export function ScenePage() {
               className="px-2.5 py-1 text-xs"
               onClick={() => persist({ ...sceneRef.current, revealed: !scene.revealed })}
             >
-              {scene.revealed ? '🙈 Ocultar (tela de espera)' : '👁 Revelar aos jogadores'}
+              {scene.revealed ? (
+                <ComIcone nome="olhoFechado">Ocultar (tela de espera)</ComIcone>
+              ) : (
+                <ComIcone nome="olho">Revelar aos jogadores</ComIcone>
+              )}
             </Button>
             <Button
               className="px-2.5 py-1 text-xs"
@@ -1212,10 +1223,10 @@ export function ScenePage() {
               onClick={() => setCombatOpen((v) => !v)}
               title="Abre o rastreador de combate numa janela sobre o mapa"
             >
-              ⚔️ Combate{table.combatActive ? ' (em andamento)' : ''}
+              <ComIcone nome="espadas">Combate{table.combatActive ? ' (em andamento)' : ''}</ComIcone>
             </Button>
             <Button className="px-2.5 py-1 text-xs" onClick={toggleTimeOfDay}>
-              {timeOfDay === 'day' ? '🌙 Anoitecer' : '🌇 Amanhecer'}
+              {timeOfDay === 'day' ? <ComIcone nome="lua">Anoitecer</ComIcone> : <ComIcone nome="sol">Amanhecer</ComIcone>}
             </Button>
             <Button className="px-2.5 py-1 text-xs" onClick={toggleLocationLit}>
               {locationLit ? 'Escurecer local' : 'Iluminar local'}
@@ -1237,11 +1248,11 @@ export function ScenePage() {
               </>
             ) : (
               <Button className="px-2.5 py-1 text-xs" onClick={() => patchFog(fog ? { ...fog, enabled: true } : emptyFog(aspect))}>
-                🌫️ Ligar névoa
+                <ComIcone nome="nevoa">Ligar névoa</ComIcone>
               </Button>
             )}
             <Button className="px-2.5 py-1 text-xs" onClick={() => setSurvivalOpen(true)}>
-              🍖 Fome e sede
+              <ComIcone nome="comida">Fome e sede</ComIcone>
             </Button>
             <label className="flex items-center gap-1.5 text-xs text-purple-200" title="Cada jogador arrasta só a peça do próprio personagem">
               <input
@@ -1258,7 +1269,7 @@ export function ScenePage() {
               title="Abra no tablet ou no celular: botões grandes para conduzir a cena"
               className="text-xs text-purple-300 underline-offset-2 hover:text-purple-100 hover:underline"
             >
-              📱 controle
+              <ComIcone nome="celular">controle</ComIcone>
             </Link>
             <div className="ml-auto flex flex-wrap gap-0.5" data-gm-panels="">
               {(
@@ -1386,7 +1397,7 @@ export function ScenePage() {
       <div ref={setWrapEl} className="relative min-h-0 flex-1 overflow-hidden bg-[var(--surface-board)]" data-scene-area="">
         {showWaitingScreen ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <span className="text-4xl">🕯️</span>
+            <Icone nome="chama" tamanho={40} className="text-[color:var(--gold)]" />
             <p className="text-purple-200">O Mestre está preparando a cena...</p>
             <p className="text-xs text-purple-400/50">A tela vai aparecer automaticamente assim que ele revelar.</p>
           </div>
@@ -1775,12 +1786,12 @@ function SceneTokenView({
             status.tier === 'critical' ? 'bg-red-600' : 'bg-amber-500'
           }`}
         >
-          {status.tier === 'critical' ? '💀' : '🩸'}
+          <Icone nome={status.tier === 'critical' ? 'caveira' : 'gota'} tamanho={10} />
         </span>
       )}
       {status && status.conditions.length > 0 && (
         <span className="absolute -left-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-black/40 bg-purple-700 text-[9px]">
-          ⚠
+          <Icone nome="alerta" tamanho={10} />
         </span>
       )}
       {/* O nome só aparece ao passar o mouse: com a mesa cheia, uma etiqueta

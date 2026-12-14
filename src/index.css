@@ -517,3 +517,15 @@ input[type='range'] {
 @media (prefers-reduced-motion: reduce) {
   .voz-falando-anel, .voz-pulso { animation: none }
 }
+
+/* Ícones da casa (src/components/Icone.tsx): sentam na linha do texto e
+ * ganham uma sombra curta, o relevo de metal. */
+.icone {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+  filter: drop-shadow(0 1px 0.6px rgba(0, 0, 0, 0.7));
+}
+:root.light .icone {
+  filter: drop-shadow(0 0.6px 0.4px rgba(0, 0, 0, 0.25));
+}

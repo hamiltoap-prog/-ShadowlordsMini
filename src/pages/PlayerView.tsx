@@ -26,6 +26,7 @@ import type { ShopEntry } from '../lib/items'
 import { listenCharacter, listenCharacters, listenCustomItems, updateCharacter } from '../lib/store'
 import { ANCESTRY_LABELS, ATTRIBUTE_KEYS, ATTRIBUTE_LABELS } from '../types'
 import type { CarriedItemFlavor, Character, CustomItem, GameTable } from '../types'
+import { ComIcone, Icone } from '../components/Icone'
 
 /** Abas da ficha no celular — no computador a ficha inteira aparece de uma vez. */
 type SheetTab = 'ficha' | 'acoes' | 'itens' | 'diario' | 'registro'
@@ -208,7 +209,7 @@ export function PlayerView({
                 target="_blank"
                 className="rounded-lg border border-purple-800/50 px-3 py-1.5 text-sm text-purple-200 hover:border-purple-500"
               >
-                🗺️ Abrir tela de jogo
+                <ComIcone nome="mapa">Abrir tela de jogo</ComIcone>
               </Link>}
             </div>
           </div>
@@ -278,7 +279,9 @@ export function PlayerView({
           {(character.ancestry || (character.conditions ?? []).length > 0 || asGM) && (
             <div className="mt-3 flex flex-col gap-2 border-t border-purple-900/30 pt-3">
               {character.ancestry && (
-                <p className="text-xs text-purple-300/60">🧬 {ancestryTraitLabel(character)}</p>
+                <p className="text-xs text-purple-300/60">
+          <ComIcone nome="pessoa">{ancestryTraitLabel(character)}</ComIcone>
+        </p>
               )}
               {character.ancestry === 'halfling' && (
                 <HalflingResource table={table} character={character} asGM={asGM} />
@@ -393,7 +396,9 @@ export function PlayerView({
         <Card className={`p-4 ${showOn('itens')}`}>
           <div className="mb-2 flex items-center justify-between">
             <SectionTitle>Inventário</SectionTitle>
-            <span className="text-sm text-[color:var(--gold)]">💰 {character.gold}</span>
+            <span className="text-sm text-[color:var(--gold)]">
+            <Icone nome="moeda" /> {character.gold}
+          </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -578,7 +583,7 @@ function CharacterName({ name, onRename }: { name: string; onRename: (name: stri
           title="Mudar o nome do personagem"
           className="text-xs text-purple-400 opacity-0 transition hover:text-[color:var(--gold-bright)] group-hover:opacity-100"
         >
-          ✎
+          <Icone nome="lapis" />
         </button>
       </h1>
     )
@@ -628,7 +633,11 @@ function ItemFlavor({ item }: { item: CarriedItemFlavor }) {
       )}
       {(item.description || item.effectNote) && (
         <span className="block text-[11px] leading-snug text-purple-400/60">
-          {item.effectNote && <span className="text-[color:var(--gold)]/80">✦ {item.effectNote}</span>}
+          {item.effectNote && (
+                <span className="text-[color:var(--gold)]/80">
+                  <Icone nome="estrela" /> {item.effectNote}
+                </span>
+              )}
           {item.effectNote && item.description && ' · '}
           {item.description}
         </span>
@@ -682,7 +691,9 @@ function LightSourceCard({ table, character }: { table: GameTable; character: Ch
 
   return (
     <Card className="flex flex-col gap-2 p-4">
-      <SectionTitle>🔥 Iluminação</SectionTitle>
+      <SectionTitle>
+        <ComIcone nome="chama">Iluminação</ComIcone>
+      </SectionTitle>
       {active ? (
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="good">
@@ -702,7 +713,7 @@ function LightSourceCard({ table, character }: { table: GameTable; character: Ch
             className="w-20"
           />
           <Button variant="primary" onClick={light}>
-            🔥 Acender
+            <ComIcone nome="chama">Acender</ComIcone>
           </Button>
           <span className="text-xs text-purple-300/50">padrão: 60 min — ilumina ao redor do personagem na tela de jogo</span>
         </div>

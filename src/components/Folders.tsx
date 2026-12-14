@@ -10,6 +10,7 @@ import {
   type FolderNode,
 } from '../lib/folders'
 import { Button, Input, Select } from './ui'
+import { Icone } from './Icone'
 
 /**
  * A árvore de pastas e o seletor "mover para", usados pela biblioteca da tela
@@ -204,7 +205,7 @@ function Folder<T>({
           className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.12em] text-[color:var(--gold)] hover:text-[color:var(--gold-bright)]"
           onClick={() => toggle(node.path)}
         >
-          {open ? '▾' : '▸'} 📁 {node.name} <span className="text-purple-400/60">({node.total})</span>
+          {open ? '▾' : '▸'} <Icone nome="pasta" /> {node.name} <span className="text-purple-400/60">({node.total})</span>
         </button>
         {renaming ? (
           <span className="flex items-center gap-1">
