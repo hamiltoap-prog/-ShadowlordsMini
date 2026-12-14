@@ -13,7 +13,7 @@ function entityInfo(id: string, characters: Character[], npcs: NPC[]) {
     return c ? { name: c.name, hp: c.hp, defense: c.defense, kind: 'char' as const, conditions: c.conditions ?? [] } : null
   }
   const n = npcs.find((x) => x.id === refId)
-  return n ? { name: n.name, hp: n.hp, defense: n.defense, kind: 'npc' as const, conditions: [] } : null
+  return n ? { name: n.name, hp: n.hp, defense: n.defense, kind: 'npc' as const, conditions: n.conditions ?? [] } : null
 }
 
 /** Embaralhamento Fisher-Yates: cada permutação com a mesma chance. */

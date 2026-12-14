@@ -352,6 +352,8 @@ export interface NPC {
   sceneKey?: string
   /** A peça, guardada enquanto a cena dela não está no mapa. */
   storedToken?: SceneToken
+  /** Condições de status (envenenado, atordoado...), como nas fichas. */
+  conditions?: CharacterCondition[]
 }
 
 export interface GameTable {

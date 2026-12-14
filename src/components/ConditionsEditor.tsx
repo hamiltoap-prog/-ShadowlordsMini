@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { newId } from '../lib/id'
-import { updateCharacter } from '../lib/store'
-import type { Character } from '../types'
+import type { CharacterCondition } from '../types'
 import { Badge, Button, Input } from './ui'
 
 const COMMON_CONDITIONS = [
@@ -15,21 +14,24 @@ const COMMON_CONDITIONS = [
   'Doente',
 ]
 
-/** Só o Mestre usa: adiciona ou remove condições de status de um personagem. */
-export function ConditionsEditor({ tableId, character }: { tableId: string; character: Character }) {
+/** Só o Mestre usa: adiciona ou remove condições de status de um personagem ou criatura. */
+export function ConditionsEditor({
+  conditions,
+  onChange,
+}: {
+  conditions: CharacterCondition[]
+  onChange: (next: CharacterCondition[]) => Promise<void> | void
+}) {
   const [custom, setCustom] = useState('')
-  const conditions = character.conditions ?? []
 
   async function add(label: string) {
     if (!label.trim()) return
-    await updateCharacter(tableId, character.id, {
-      conditions: [...conditions, { id: newId(), label: label.trim(), createdAt: Date.now() }],
-    })
+    await onChange([...conditions, { id: newId(), label: label.trim(), createdAt: Date.now() }])
     setCustom('')
   }
 
   async function remove(id: string) {
-    await updateCharacter(tableId, character.id, { conditions: conditions.filter((c) => c.id !== id) })
+    await onChange(conditions.filter((c) => c.id !== id))
   }
 
   return (

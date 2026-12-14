@@ -111,6 +111,8 @@ apenas do *jogo* (fichas, dados, combate, mestre): conversa e chat ficam no Disc
   Ocultar/Revelar), Combate, Som (escolhe as faixas, mas não toca nada ali), Testes, Dados, Cenas
   (troca de cena com os encontros e + Nova cena) e Imagem. "Adicionar peça" ali vai para a
   bandeja. Jogador que abrir o link vê só "Esta tela é só do Mestre".
+- 🐺 **Ficha da criatura mais jogável**: condições de status também nas criaturas (aparecem na
+  peça e no combate) e ataque **secreto** — o dado vai só para o Mestre, o efeito no alvo vale.
 - ✎ **Nome do personagem editável** depois de criado, sem perder o acesso à ficha
 - 🖼️ **Arte oficial das criaturas**: as 42 ilustrações do Bestiário vêm junto. Adicionou do
   Bestiário, a criatura já chega com a sua — na ficha, na peça do mapa e na lista de referência,

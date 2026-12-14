@@ -282,7 +282,10 @@ export function PlayerView({
                 <HalflingResource table={table} character={character} asGM={asGM} />
               )}
               {asGM ? (
-                <ConditionsEditor tableId={table.id} character={character} />
+                <ConditionsEditor
+                  conditions={character.conditions ?? []}
+                  onChange={(conditions) => updateCharacter(table.id, character.id, { conditions })}
+                />
               ) : (
                 <ConditionsBadges conditions={character.conditions ?? []} />
               )}

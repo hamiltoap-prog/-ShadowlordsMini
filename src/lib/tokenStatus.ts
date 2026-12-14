@@ -39,5 +39,9 @@ export function resolveTokenStatus(
   }
   const n = npcs.find((x) => x.id === refId)
   if (!n) return null
-  return { tier: hpStatusTier(n.hp.current, n.hp.max), conditions: [], name: n.name }
+  return {
+    tier: hpStatusTier(n.hp.current, n.hp.max),
+    conditions: (n.conditions ?? []).map((cond) => cond.label),
+    name: n.name,
+  }
 }

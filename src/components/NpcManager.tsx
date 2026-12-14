@@ -3,7 +3,7 @@ import { BESTIARY, BESTIARY_CATEGORIES } from '../data/bestiary'
 import { creatureArtUrl, hasOfficialArt, resolveCreaturePortrait } from '../data/creatureArt'
 import { roll, roll3d6 } from '../lib/dice'
 import { newId } from '../lib/id'
-import { addLogEntry, createNPC, deleteNPC, listenMonsterImages, moveToFolder, setMonsterImage, updateCharacter, updateNPC } from '../lib/store'
+import { addLogEntry, addSecretRoll, createNPC, deleteNPC, listenMonsterImages, moveToFolder, setMonsterImage, updateCharacter, updateNPC } from '../lib/store'
 import { folderToSave, showPath } from '../lib/folders'
 import { FolderSelect, FolderTree } from './Folders'
 import { CREATURE_SIZES } from '../types'
@@ -11,6 +11,8 @@ import type { Character, GameTable, NPC, NPCAttack } from '../types'
 import { Portrait } from './Portrait'
 import { PortraitEditor } from './PortraitEditor'
 import { SpecialCreatureForm } from './SpecialCreatureForm'
+import { ConditionsBadges } from './ConditionsBadges'
+import { ConditionsEditor } from './ConditionsEditor'
 import { Badge, Button, Card, Input, Select, SectionTitle, NumberInput } from './ui'
 
 export function NpcManager({
@@ -349,6 +351,10 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
   const [bonus, setBonus] = useState(0)
   const [editing, setEditing] = useState(false)
   const [tuning, setTuning] = useState(false)
+  /** Rolagem secreta: o dado vai só para o Mestre (o efeito no alvo continua valendo). */
+  const [secret, setSecret] = useState(false)
+  const [showConditions, setShowConditions] = useState(false)
+  const record = secret ? addSecretRoll : addLogEntry
 
   const target = characters.find((c) => c.id === targetId)
   const attack = npc.attacks[attackIdx]
@@ -379,7 +385,7 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
       await updateCharacter(table.id, target.id, { hp: { ...target.hp, current: newCurrent }, isAlive: newCurrent > 0 })
     }
 
-    await addLogEntry(table.id, {
+    await record(table.id, {
       actorName: npc.name,
       actorType: 'gm',
       kind: 'attack',
@@ -396,7 +402,7 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
     if (!attack) return
     const d = roll(attack.dano)
     const total = Math.max(1, d.total)
-    await addLogEntry(table.id, {
+    await record(table.id, {
       actorName: npc.name,
       actorType: 'gm',
       kind: 'damage',
@@ -536,7 +542,18 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
         <Button variant="secondary" onClick={() => applyHp(hpDelta)}>
           + PV
         </Button>
+        <button
+          className="ml-auto text-xs text-purple-400 hover:text-purple-200"
+          onClick={() => setShowConditions((v) => !v)}
+          data-npc-conditions-toggle=""
+        >
+          {showConditions ? 'fechar condições' : `condições${npc.conditions?.length ? ` (${npc.conditions.length})` : ''}`}
+        </button>
       </div>
+      {!showConditions && (npc.conditions ?? []).length > 0 && <ConditionsBadges conditions={npc.conditions ?? []} />}
+      {showConditions && (
+        <ConditionsEditor conditions={npc.conditions ?? []} onChange={(conditions) => updateNPC(table.id, npc.id, { conditions })} />
+      )}
 
       {npc.attacks.length > 0 && (
         <div className="mt-1 flex flex-wrap items-center gap-1.5 border-t border-purple-900/30 pt-2">
@@ -560,6 +577,10 @@ export function NpcCard({ table, npc, characters, folders }: { table: GameTable;
           <Button variant="danger" title="Rola dano extra, sem precisar de um novo ataque" onClick={rollDamageOnTarget}>
             💥 Dano Extra
           </Button>
+          <label className="flex items-center gap-1 text-xs text-purple-300/70" title="O dado vai só para você; o efeito no alvo continua valendo">
+            <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} data-npc-secret="" />
+            secreta
+          </label>
         </div>
       )}
       {attack?.note && <p className="text-xs text-purple-300/50">{attack.note}</p>}
